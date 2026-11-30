@@ -1,0 +1,714 @@
+{
+  "format": "ptm-store-daily",
+  "date": "2026-11-27",
+  "deposits": [
+    {
+      "id": "dep_1795783585390_nne0",
+      "client": "Court 2",
+      "date": "2026-11-27",
+      "amount": 1000,
+      "remaining": 0
+    }
+  ],
+  "depositReturns": [
+    {
+      "id": "refund_1795852186893_5km0",
+      "client": "Court 2",
+      "date": "2026-11-27",
+      "amount": 610
+    }
+  ],
+  "transactions": [
+    {
+      "id": "txn_1795783757694_9a4o",
+      "date": "2026-11-27",
+      "client": "Walk-in",
+      "type": "Cash",
+      "items": [
+        {
+          "name": "Nova",
+          "price": 22,
+          "qty": 2
+        },
+        {
+          "name": "Cornetto",
+          "price": 25,
+          "qty": 1
+        },
+        {
+          "name": "Dingdong",
+          "price": 30,
+          "qty": 1
+        },
+        {
+          "name": "Chocky Pop",
+          "price": 10,
+          "qty": 1
+        },
+        {
+          "name": "Pinipig Chocolate Boom2x",
+          "price": 19,
+          "qty": 2
+        },
+        {
+          "name": "Pocari 500ML",
+          "price": 60,
+          "qty": 1
+        },
+        {
+          "name": "Nature's Spring 1L",
+          "price": 30,
+          "qty": 4
+        },
+        {
+          "name": "Coke Mismo",
+          "price": 25,
+          "qty": 1
+        },
+        {
+          "name": "Coke Zero Can",
+          "price": 55,
+          "qty": 1
+        },
+        {
+          "name": "Piattos",
+          "price": 22,
+          "qty": 1
+        },
+        {
+          "name": "Coke 1.5L",
+          "price": 85,
+          "qty": 1
+        }
+      ],
+      "subtotal": 514,
+      "depositDeducted": 0,
+      "total": 514
+    },
+    {
+      "id": "txn_1795783805365_sxb6",
+      "date": "2026-11-27",
+      "client": "Sir Peter",
+      "type": "Utang",
+      "items": [
+        {
+          "name": "C2solo",
+          "price": 20,
+          "qty": 1
+        },
+        {
+          "name": "Pinipig Chocolate Boom2x",
+          "price": 19,
+          "qty": 8
+        },
+        {
+          "name": "Red Horse 1L",
+          "price": 160,
+          "qty": 2
+        }
+      ],
+      "subtotal": 492,
+      "depositDeducted": 0,
+      "total": 492
+    },
+    {
+      "id": "txn_1795783865613_5jr9",
+      "date": "2026-11-27",
+      "client": "Court 2",
+      "type": "Cash",
+      "items": [
+        {
+          "name": "PTM Pickle Ball",
+          "price": 90,
+          "qty": 1
+        },
+        {
+          "name": "Coke Zero Can",
+          "price": 55,
+          "qty": 1
+        }
+      ],
+      "subtotal": 145,
+      "depositDeducted": 145,
+      "total": 0
+    },
+    {
+      "id": "txn_1795783952285_j82o",
+      "date": "2026-11-27",
+      "client": "Court 2",
+      "type": "Cash",
+      "items": [
+        {
+          "name": "$Cash",
+          "price": 5,
+          "qty": 2
+        }
+      ],
+      "subtotal": 10,
+      "depositDeducted": 10,
+      "total": 0
+    },
+    {
+      "id": "txn_1795784096111_2isc",
+      "date": "2026-11-27",
+      "client": "Court 2",
+      "type": "Cash",
+      "items": [
+        {
+          "name": "Cornetto",
+          "price": 25,
+          "qty": 1
+        }
+      ],
+      "subtotal": 25,
+      "depositDeducted": 25,
+      "total": 0
+    },
+    {
+      "id": "txn_1795784125630_ra0q",
+      "date": "2026-11-27",
+      "client": "Court 2",
+      "type": "Cash",
+      "items": [
+        {
+          "name": "Coke Zero Can",
+          "price": 55,
+          "qty": 1
+        },
+        {
+          "name": "Delmonte 4S Can",
+          "price": 50,
+          "qty": 1
+        }
+      ],
+      "subtotal": 105,
+      "depositDeducted": 105,
+      "total": 0
+    },
+    {
+      "id": "txn_1795784152279_op4z",
+      "date": "2026-11-27",
+      "client": "Walk-in",
+      "type": "Cash",
+      "items": [
+        {
+          "name": "Nature's Spring 1L",
+          "price": 30,
+          "qty": 1
+        }
+      ],
+      "subtotal": 30,
+      "depositDeducted": 0,
+      "total": 30
+    },
+    {
+      "id": "txn_1795784182633_37v4",
+      "date": "2026-11-27",
+      "client": "Kent",
+      "type": "Utang",
+      "items": [
+        {
+          "name": "Coke Mismo",
+          "price": 25,
+          "qty": 1
+        },
+        {
+          "name": "Nature's Spring 1L",
+          "price": 30,
+          "qty": 1
+        }
+      ],
+      "subtotal": 55,
+      "depositDeducted": 0,
+      "total": 55
+    },
+    {
+      "id": "txn_1795784204512_o9ke",
+      "date": "2026-11-27",
+      "client": "Walk-in",
+      "type": "Cash",
+      "items": [
+        {
+          "name": "Nature's Spring 1L",
+          "price": 30,
+          "qty": 2
+        }
+      ],
+      "subtotal": 60,
+      "depositDeducted": 0,
+      "total": 60
+    },
+    {
+      "id": "txn_1795784210274_ygkf",
+      "date": "2026-11-27",
+      "client": "Walk-in",
+      "type": "Cash",
+      "items": [
+        {
+          "name": "Nature's Spring 1L",
+          "price": 30,
+          "qty": 1
+        }
+      ],
+      "subtotal": 30,
+      "depositDeducted": 0,
+      "total": 30
+    },
+    {
+      "id": "txn_1795784261008_ntei",
+      "date": "2026-11-27",
+      "client": "Walk-in",
+      "type": "Cash",
+      "items": [
+        {
+          "name": "C2solo",
+          "price": 20,
+          "qty": 1
+        }
+      ],
+      "subtotal": 20,
+      "depositDeducted": 0,
+      "total": 20
+    },
+    {
+      "id": "txn_1795784292100_2xzg",
+      "date": "2026-11-27",
+      "client": "Court 2",
+      "type": "Cash",
+      "items": [
+        {
+          "name": "Dutchmilk",
+          "price": 50,
+          "qty": 1
+        }
+      ],
+      "subtotal": 50,
+      "depositDeducted": 50,
+      "total": 0
+    },
+    {
+      "id": "txn_1795784323544_hm4w",
+      "date": "2026-11-27",
+      "client": "Walk-in",
+      "type": "Cash",
+      "items": [
+        {
+          "name": "Nature's Spring 1L",
+          "price": 30,
+          "qty": 1
+        }
+      ],
+      "subtotal": 30,
+      "depositDeducted": 0,
+      "total": 30
+    },
+    {
+      "id": "txn_1795784568523_8mo4",
+      "date": "2026-11-27",
+      "client": "Court 2",
+      "type": "Cash",
+      "items": [
+        {
+          "name": "$Cash",
+          "price": 5,
+          "qty": 1
+        }
+      ],
+      "subtotal": 5,
+      "depositDeducted": 5,
+      "total": 0
+    },
+    {
+      "id": "txn_1795784809917_qv1e",
+      "date": "2026-11-27",
+      "client": "Walk-in",
+      "type": "Cash",
+      "items": [
+        {
+          "name": "Nature's Spring 1L",
+          "price": 30,
+          "qty": 1
+        }
+      ],
+      "subtotal": 30,
+      "depositDeducted": 0,
+      "total": 30
+    },
+    {
+      "id": "txn_1795786078897_164r",
+      "date": "2026-11-27",
+      "client": "Walk-in",
+      "type": "Cash",
+      "items": [
+        {
+          "name": "Cornetto",
+          "price": 25,
+          "qty": 1
+        }
+      ],
+      "subtotal": 25,
+      "depositDeducted": 0,
+      "total": 25
+    },
+    {
+      "id": "txn_1795786298614_lies",
+      "date": "2026-11-27",
+      "client": "Walk-in",
+      "type": "Cash",
+      "items": [
+        {
+          "name": "Cornetto",
+          "price": 25,
+          "qty": 2
+        }
+      ],
+      "subtotal": 50,
+      "depositDeducted": 0,
+      "total": 50
+    },
+    {
+      "id": "txn_1795786328354_1pc4",
+      "date": "2026-11-27",
+      "client": "Court 2",
+      "type": "Cash",
+      "items": [
+        {
+          "name": "Dutchmilk",
+          "price": 50,
+          "qty": 1
+        }
+      ],
+      "subtotal": 50,
+      "depositDeducted": 50,
+      "total": 0
+    },
+    {
+      "id": "txn_1795786867631_w80v",
+      "date": "2026-11-27",
+      "client": "Walk-in",
+      "type": "Cash",
+      "items": [
+        {
+          "name": "Coke Mismo",
+          "price": 25,
+          "qty": 1
+        }
+      ],
+      "subtotal": 25,
+      "depositDeducted": 0,
+      "total": 25
+    },
+    {
+      "id": "txn_1795787000734_aoi3",
+      "date": "2026-11-27",
+      "client": "Walk-in",
+      "type": "Cash",
+      "items": [
+        {
+          "name": "Nature's Spring 1L",
+          "price": 30,
+          "qty": 2
+        }
+      ],
+      "subtotal": 60,
+      "depositDeducted": 0,
+      "total": 60
+    },
+    {
+      "id": "txn_1795787172304_asc1",
+      "date": "2026-11-27",
+      "client": "Zap",
+      "type": "Utang",
+      "items": [
+        {
+          "name": "Chocolate Cup ice cream",
+          "price": 20,
+          "qty": 1
+        }
+      ],
+      "subtotal": 20,
+      "depositDeducted": 0,
+      "total": 20
+    },
+    {
+      "id": "txn_1795789275405_0fsd",
+      "date": "2026-11-27",
+      "client": "Walk-in",
+      "type": "Cash",
+      "items": [
+        {
+          "name": "Dingdong",
+          "price": 30,
+          "qty": 1
+        },
+        {
+          "name": "Coke Mismo",
+          "price": 25,
+          "qty": 1
+        }
+      ],
+      "subtotal": 55,
+      "depositDeducted": 0,
+      "total": 55
+    },
+    {
+      "id": "txn_1795789307412_9twu",
+      "date": "2026-11-27",
+      "client": "Walk-in",
+      "type": "Cash",
+      "items": [
+        {
+          "name": "Chuckie",
+          "price": 40,
+          "qty": 1
+        },
+        {
+          "name": "Cornetto",
+          "price": 25,
+          "qty": 1
+        }
+      ],
+      "subtotal": 65,
+      "depositDeducted": 0,
+      "total": 65
+    },
+    {
+      "id": "txn_1795790378621_izs8",
+      "date": "2026-11-27",
+      "client": "Walk-in",
+      "type": "Cash",
+      "items": [
+        {
+          "name": "Nature's Spring 1L",
+          "price": 30,
+          "qty": 1
+        }
+      ],
+      "subtotal": 30,
+      "depositDeducted": 0,
+      "total": 30
+    }
+  ],
+  "utangs": [
+    {
+      "id": "txn_1795783805365_sxb6",
+      "date": "2026-11-27",
+      "client": "Sir Peter",
+      "type": "Utang",
+      "items": [
+        {
+          "name": "C2solo",
+          "price": 20,
+          "qty": 1
+        },
+        {
+          "name": "Pinipig Chocolate Boom2x",
+          "price": 19,
+          "qty": 8
+        },
+        {
+          "name": "Red Horse 1L",
+          "price": 160,
+          "qty": 2
+        }
+      ],
+      "subtotal": 492,
+      "depositDeducted": 0,
+      "total": 492
+    },
+    {
+      "id": "txn_1795784182633_37v4",
+      "date": "2026-11-27",
+      "client": "Kent",
+      "type": "Utang",
+      "items": [
+        {
+          "name": "Coke Mismo",
+          "price": 25,
+          "qty": 1
+        },
+        {
+          "name": "Nature's Spring 1L",
+          "price": 30,
+          "qty": 1
+        }
+      ],
+      "subtotal": 55,
+      "depositDeducted": 0,
+      "total": 55
+    },
+    {
+      "id": "txn_1795787172304_asc1",
+      "date": "2026-11-27",
+      "client": "Zap",
+      "type": "Utang",
+      "items": [
+        {
+          "name": "Chocolate Cup ice cream",
+          "price": 20,
+          "qty": 1
+        }
+      ],
+      "subtotal": 20,
+      "depositDeducted": 0,
+      "total": 20
+    }
+  ],
+  "payments": [],
+  "purchasedItems": [
+    {
+      "name": "$Cash",
+      "price": 5,
+      "qty": 3,
+      "paidQty": 3,
+      "unpaidQty": 0,
+      "total": 15
+    },
+    {
+      "name": "C2solo",
+      "price": 20,
+      "qty": 2,
+      "paidQty": 1,
+      "unpaidQty": 1,
+      "total": 40
+    },
+    {
+      "name": "Chocky Pop",
+      "price": 10,
+      "qty": 1,
+      "paidQty": 1,
+      "unpaidQty": 0,
+      "total": 10
+    },
+    {
+      "name": "Chocolate Cup ice cream",
+      "price": 20,
+      "qty": 1,
+      "paidQty": 0,
+      "unpaidQty": 1,
+      "total": 20
+    },
+    {
+      "name": "Chuckie",
+      "price": 40,
+      "qty": 1,
+      "paidQty": 1,
+      "unpaidQty": 0,
+      "total": 40
+    },
+    {
+      "name": "Coke 1.5L",
+      "price": 85,
+      "qty": 1,
+      "paidQty": 1,
+      "unpaidQty": 0,
+      "total": 85
+    },
+    {
+      "name": "Coke Mismo",
+      "price": 25,
+      "qty": 4,
+      "paidQty": 3,
+      "unpaidQty": 1,
+      "total": 100
+    },
+    {
+      "name": "Coke Zero Can",
+      "price": 55,
+      "qty": 3,
+      "paidQty": 3,
+      "unpaidQty": 0,
+      "total": 165
+    },
+    {
+      "name": "Cornetto",
+      "price": 25,
+      "qty": 6,
+      "paidQty": 6,
+      "unpaidQty": 0,
+      "total": 150
+    },
+    {
+      "name": "Delmonte 4S Can",
+      "price": 50,
+      "qty": 1,
+      "paidQty": 1,
+      "unpaidQty": 0,
+      "total": 50
+    },
+    {
+      "name": "Dingdong",
+      "price": 30,
+      "qty": 2,
+      "paidQty": 2,
+      "unpaidQty": 0,
+      "total": 60
+    },
+    {
+      "name": "Dutchmilk",
+      "price": 50,
+      "qty": 2,
+      "paidQty": 2,
+      "unpaidQty": 0,
+      "total": 100
+    },
+    {
+      "name": "Nature's Spring 1L",
+      "price": 30,
+      "qty": 14,
+      "paidQty": 13,
+      "unpaidQty": 1,
+      "total": 420
+    },
+    {
+      "name": "Nova",
+      "price": 22,
+      "qty": 2,
+      "paidQty": 2,
+      "unpaidQty": 0,
+      "total": 44
+    },
+    {
+      "name": "Piattos",
+      "price": 22,
+      "qty": 1,
+      "paidQty": 1,
+      "unpaidQty": 0,
+      "total": 22
+    },
+    {
+      "name": "Pinipig Chocolate Boom2x",
+      "price": 19,
+      "qty": 10,
+      "paidQty": 2,
+      "unpaidQty": 8,
+      "total": 190
+    },
+    {
+      "name": "Pocari 500ML",
+      "price": 60,
+      "qty": 1,
+      "paidQty": 1,
+      "unpaidQty": 0,
+      "total": 60
+    },
+    {
+      "name": "PTM Pickle Ball",
+      "price": 90,
+      "qty": 1,
+      "paidQty": 1,
+      "unpaidQty": 0,
+      "total": 90
+    },
+    {
+      "name": "Red Horse 1L",
+      "price": 160,
+      "qty": 2,
+      "paidQty": 0,
+      "unpaidQty": 2,
+      "total": 320
+    }
+  ],
+  "totalPurchasedItems": 1981,
+  "totalUtang": 567
+}

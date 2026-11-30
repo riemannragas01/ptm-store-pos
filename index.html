@@ -1,0 +1,486 @@
+<!-- PTM Store POS Tracker page layout and controls. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PTM Store POS Tracker</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div id="toast" class="toast hidden"></div>
+
+  <div id="action-confirm-modal" class="backdrop hidden action-confirm-backdrop" role="dialog" aria-modal="true" aria-labelledby="action-confirm-title" aria-describedby="action-confirm-message">
+    <div class="modal action-confirm-modal">
+      <div class="action-confirm-kicker">Password required</div>
+      <h3 id="action-confirm-title" class="action-confirm-title">Confirm action</h3>
+      <p id="action-confirm-message" class="action-confirm-message"></p>
+      <form onsubmit="submitActionAuthorization(event)">
+        <label for="action-confirm-password" class="action-confirm-label">Password</label>
+        <input id="action-confirm-password" type="password" autocomplete="current-password" required class="input action-confirm-password" />
+        <p id="action-confirm-error" class="action-confirm-error" role="alert" hidden></p>
+        <div class="action-confirm-actions">
+          <button type="button" onclick="closeActionAuthorization()" class="btn btn-soft">Cancel</button>
+          <button type="submit" id="action-confirm-submit" class="btn btn-primary">Confirm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="daily-summaries-modal" class="backdrop hidden daily-summaries-backdrop" role="dialog" aria-modal="true" aria-labelledby="daily-summaries-title">
+    <div class="daily-summaries-dialog">
+      <header class="daily-summaries-header">
+        <div class="daily-summaries-date-controls">
+          <h2 id="daily-summaries-title">Daily Summaries <span id="daily-summaries-date"></span></h2>
+          <div class="daily-summaries-nav">
+            <button type="button" onclick="shiftSelectedDay(-1)" class="btn btn-soft" aria-label="Previous day" title="Previous day">&larr;</button>
+            <button type="button" onclick="shiftSelectedDay(1)" class="btn btn-soft" aria-label="Next day" title="Next day">&rarr;</button>
+          </div>
+        </div>
+        <button type="button" onclick="printDailySummaries()" class="btn btn-primary">Print Unpaid Summaries</button>
+        <button type="button" onclick="toggleDailySummaries()" class="btn btn-soft">Close</button>
+      </header>
+      <div class="daily-summaries-grid">
+        <div class="purchased-box daily-summary-purchased">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <h3 style="font-size:0.82rem; font-weight:800;">Summary of Purchased Items (A–Z)</h3>
+              <p style="font-size:0.68rem; color:var(--text-muted);">Items bought on <span id="sum-items-date"></span></p>
+            </div>
+            <span id="sum-items-units" style="font-size:0.72rem; font-weight:800; color:var(--primary);">0 units</span>
+          </div>
+          <div id="purchased-items-table-wrap"></div>
+        </div>
+
+        <div class="purchased-box daily-summary-borrowers">
+          <h3 style="font-size:0.82rem; font-weight:800; margin-bottom:0.25rem;">Summary of Utang Borrowers</h3>
+          <div id="utang-borrowers-summary"></div>
+        </div>
+
+        <div class="purchased-box daily-summary-deposits">
+          <h3 style="font-size:0.82rem; font-weight:800; margin-bottom:0.25rem;">Summary of Deposit Purchases</h3>
+          <div id="deposit-purchases-summary"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="date-mismatch-modal" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="date-mismatch-title">
+    <div class="modal date-mismatch-modal">
+      <h3 id="date-mismatch-title">Confirm Sale Date</h3>
+      <p class="date-mismatch-warning">The selected calendar date is not today. Do you want to save this sale on the selected date?</p>
+      <div class="date-mismatch-dates">
+        <div><span>Selected Date</span><strong id="date-mismatch-selected"></strong></div>
+        <div><span>Today's Date</span><strong id="date-mismatch-today"></strong></div>
+      </div>
+      <div class="date-mismatch-actions">
+        <button type="button" onclick="closeDateMismatchModal()" class="btn btn-soft">Cancel</button>
+        <button type="button" onclick="confirmDateMismatchSave()" class="btn btn-primary">Yes, Save Anyway</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Utang Payment Modal -->
+  <div id="pay-modal" class="backdrop hidden">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+        <div>
+          <h3 style="font-size:1rem; font-weight:800;">Record Utang Payment</h3>
+          <p id="pay-sub" style="font-size:0.75rem; color:var(--text-muted);"></p>
+        </div>
+        <button type="button" onclick="closePayModal()" class="mini-btn">✕</button>
+      </div>
+
+      <div style="background:var(--amber-soft); border:1px solid #fde68a; border-radius:0.65rem; padding:0.65rem; font-size:0.75rem; margin-bottom:0.75rem;">
+        <div style="display:flex; justify-content:space-between;">
+          <span>Original Utang Date:</span>
+          <strong id="pay-orig-date"></strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-top:0.25rem;">
+          <span>Remaining Balance:</span>
+          <strong id="pay-rem-bal" class="c-rose"></strong>
+        </div>
+      </div>
+
+      <form onsubmit="confirmPay(event)">
+        <div style="margin-bottom:0.65rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <label for="pay-amount" style="margin-bottom:0;">Payment Amount (₱)</label>
+            <button type="button" onclick="setFullPayAmount()" style="font-size:0.7rem; font-weight:700; color:var(--primary);">Pay Full</button>
+          </div>
+          <input type="number" id="pay-amount" step="0.01" min="0.01" required class="input" style="margin-top:0.25rem;" />
+        </div>
+        <div style="margin-bottom:0.75rem;">
+          <label for="pay-date">Payment Date</label>
+          <input type="date" id="pay-date" required class="input" />
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+          <button type="button" onclick="closePayModal()" class="btn btn-soft">Cancel</button>
+          <button type="submit" class="btn btn-emerald">Save Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="bulk-pay-modal" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="bulk-pay-title">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+        <h3 id="bulk-pay-title" style="font-size:1rem; font-weight:800;">Pay Selected Borrowers</h3>
+        <button type="button" onclick="closeBulkPayModal()" class="mini-btn">✕</button>
+      </div>
+      <p id="bulk-pay-summary" class="bulk-pay-summary"></p>
+      <div class="bulk-pay-total">
+        <span>Total to pay</span>
+        <strong id="bulk-pay-total"></strong>
+      </div>
+      <form onsubmit="confirmBulkPay(event)">
+        <div style="margin-bottom:0.75rem;">
+          <label for="bulk-pay-date">Payment Date</label>
+          <input type="date" id="bulk-pay-date" required class="input" />
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+          <button type="button" onclick="closeBulkPayModal()" class="btn btn-soft">Cancel</button>
+          <button type="submit" class="btn btn-emerald">Pay All Selected</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Backup / Settings Modal -->
+  <div id="backup-modal" class="backdrop hidden">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+        <h3 style="font-size:1rem; font-weight:800;">Data &amp; Backup</h3>
+        <button type="button" onclick="toggleBackupModal()" class="mini-btn">✕</button>
+      </div>
+      <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:0.75rem;">
+        All items, deposits, deposit returns, sales, and utangs are saved automatically in your browser. You can also export or restore a JSON backup anytime.
+      </p>
+      <div class="sync-settings">
+        <h4>Cloud Sync</h4>
+        <label for="supabase-url">Supabase project URL</label>
+        <input id="supabase-url" type="url" class="input" placeholder="https://your-project.supabase.co" autocomplete="url" />
+        <label for="supabase-anon-key">Supabase anon / publishable key</label>
+        <input id="supabase-anon-key" type="password" class="input" placeholder="Paste your public anon key" autocomplete="off" />
+        <p>Use only a public anon/publishable key, never a service-role key. Create the account in Supabase Auth, grant <code>authenticated</code> SELECT/INSERT/UPDATE, and restrict RLS to that user ID. Do not grant anon access. Add nullable <code>deleted_at</code> timestamp columns to all six tables.</p>
+        <div class="sync-settings-actions">
+          <button type="button" onclick="saveSupabaseConfig()" class="btn btn-soft">Save Connection</button>
+        </div>
+        <label for="supabase-email">Supabase account email</label>
+        <input id="supabase-email" type="email" class="input" autocomplete="username" />
+        <label for="supabase-password">Supabase account password</label>
+        <input id="supabase-password" type="password" class="input" autocomplete="current-password" />
+        <p id="supabase-auth-status" role="status" aria-live="polite">Not signed in.</p>
+        <div class="sync-settings-actions">
+          <button type="button" onclick="signInSupabase()" class="btn btn-soft">Sign In</button>
+          <button type="button" id="btn-sign-out-supabase" onclick="signOutSupabase()" class="btn btn-soft" hidden>Sign Out</button>
+          <button type="button" id="btn-sync-now" onclick="syncNow(true)" class="btn btn-primary">Sync Now</button>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; margin-bottom:0.5rem;">
+        <button type="button" onclick="exportBackup()" class="btn btn-primary">Export JSON</button>
+        <label class="btn btn-soft" style="cursor:pointer;">
+          Import JSON
+          <input type="file" accept=".json" onchange="importBackup(event)" class="hidden" />
+        </label>
+      </div>
+      <p style="font-size:0.72rem; color:var(--text-muted); margin:0.75rem 0 0.4rem;">
+        Save or import one selected day at a time. Choose the exact <strong>PTM/data/daily</strong> folder (not the PTM root). Day data is not saved to Downloads.
+      </p>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; margin-bottom:0.5rem;">
+        <button type="button" onclick="chooseDailyDataFolder()" class="btn btn-soft">Choose data/daily Folder</button>
+        <label class="btn btn-soft" style="cursor:pointer;">
+          Import Day JSON
+          <input type="file" accept=".json,application/json" onchange="importDayData(event)" class="hidden" />
+        </label>
+      </div>
+      <button type="button" onclick="resetAllData()" class="btn btn-danger w-full" style="margin-top:0.5rem;">Reset All Store Data</button>
+    </div>
+  </div>
+
+  <div class="app">
+    <!-- Top Header -->
+    <header class="card topbar">
+      <div class="brand">
+        <div class="brand-badge">PTM</div>
+        <div>
+          <h1>PTM Store POS Tracker</h1>
+          <p>Offline POS &bull; A–Z Items &bull; Client Deposits &bull; Utang Ledger</p>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <div class="pill-tabs">
+          <button type="button" id="btn-tab-pos" onclick="setView('pos')" class="tab-btn active">POS &amp; Calendar</button>
+          <button type="button" id="btn-tab-ledger" onclick="setView('ledger')" class="tab-btn">
+            Utang &amp; Deposits <span id="unpaid-badge" class="badge hidden">0</span>
+          </button>
+          <button type="button" id="btn-tab-weekly" onclick="setView('weekly')" class="tab-btn">Weekly Sheet (PDF)</button>
+        </div>
+        <span id="sync-status" class="sync-status" role="status" aria-live="polite">Local only</span>
+        <button type="button" onclick="toggleBackupModal()" class="btn btn-soft" style="padding:0.4rem 0.65rem; font-size:0.75rem;">Backup</button>
+        <button type="button" id="btn-save-day-data" onclick="saveDayData()" class="btn btn-primary" style="padding:0.4rem 0.65rem; font-size:0.75rem;">Save Day Data</button>
+      </div>
+    </header>
+
+    <!-- Summary Cards -->
+    <section class="stats-grid">
+      <div class="card">
+        <span class="stat-label" id="lbl-day-cash">Cash Collected</span>
+        <span class="stat-value c-emerald" id="val-day-cash">₱0.00</span>
+        <span class="stat-sub">Cash sales + deposits + utang paid − deposit refunds</span>
+      </div>
+      <div class="card">
+        <span class="stat-label" id="lbl-day-utang">Day Unpaid Utang</span>
+        <span class="stat-value c-amber" id="val-day-utang">₱0.00</span>
+        <span class="stat-sub">Unsettled utang from selected date</span>
+      </div>
+      <div class="card">
+        <span class="stat-label">Active Client Deposits</span>
+        <span class="stat-value c-sky" id="val-deposits">₱0.00</span>
+        <span class="stat-sub">Auto-deducts when client buys</span>
+      </div>
+      <div class="card">
+        <span class="stat-label">Total Unpaid Utang</span>
+        <span class="stat-value c-rose" id="val-total-utang">₱0.00</span>
+        <span class="stat-sub">All unsettled utangs</span>
+      </div>
+    </section>
+
+    <!-- VIEW 1: POS & CALENDAR -->
+    <div id="view-pos" style="display:flex; flex-direction:column; gap:1rem;">
+      <div class="main-grid">
+        <!-- Left: Saved Catalog (A-Z) + Client Deposit -->
+        <div class="span-7" style="display:flex; flex-direction:column; gap:1rem;">
+          <div class="card">
+            <div class="section-title">
+              <span>Store Catalog (A–Z)</span>
+              <span id="cat-count" style="font-size:0.75rem; color:var(--primary); font-weight:800;">0 items</span>
+            </div>
+            <p class="section-desc">Most-purchased items appear first. Use an item's three-dot menu to add it to the receipt or manage it.</p>
+
+            <form onsubmit="addCatalogItem(event)" class="field-row">
+              <div class="col-6">
+                <label for="new-item-name">Item Name</label>
+                <input type="text" id="new-item-name" required placeholder="e.g., Asukal, Bigas, Kape" class="input" />
+              </div>
+              <div class="col-3">
+                <label for="new-item-price">Price (₱)</label>
+                <input type="number" id="new-item-price" step="0.01" min="0.01" required placeholder="0.00" class="input" />
+              </div>
+              <div class="col-3">
+                <button type="submit" class="btn btn-primary w-full">+ Save Item</button>
+              </div>
+            </form>
+
+            <div style="margin-bottom:0.65rem;">
+              <input type="text" id="cat-search" oninput="renderCatalog()" placeholder="Search items..." class="input" />
+            </div>
+
+            <div id="catalog-list" class="catalog-grid"></div>
+          </div>
+
+          <!-- Add Client Deposit -->
+          <div class="card">
+            <div class="section-title">
+              <span>Client Deposit (Advance Balance)</span>
+            </div>
+            <p class="section-desc">Add advance cash for a client. It automatically deducts when that client's name is entered on the receipt.</p>
+
+            <form onsubmit="addDeposit(event)" class="field-row" style="margin-bottom:0.35rem;">
+              <div class="col-5">
+                <label for="dep-name">Client Name</label>
+                <input type="text" id="dep-name" list="client-datalist" required placeholder="e.g., Maria" class="input" />
+              </div>
+              <div class="col-4">
+                <label for="dep-amount">Deposit Amount (₱)</label>
+                <input type="number" id="dep-amount" step="0.01" min="0.01" required placeholder="0.00" class="input" />
+              </div>
+              <div class="col-3">
+                <button type="submit" class="btn btn-sky w-full">+ Deposit</button>
+              </div>
+            </form>
+            <div id="deposit-chips" class="chips"></div>
+          </div>
+        </div>
+
+        <!-- Right: Current Receipt / POS -->
+        <div class="card span-5">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+            <div>
+              <h2 style="font-size:0.95rem; font-weight:800;">Current Receipt</h2>
+              <p style="font-size:0.75rem; color:var(--text-muted);">Date: <strong id="pos-date" class="c-primary"></strong></p>
+            </div>
+            <button type="button" onclick="clearCart()" class="mini-btn">Clear</button>
+          </div>
+
+          <div style="margin-bottom:0.65rem;">
+            <label for="in-client">Customer / Borrower Name</label>
+            <input type="text" id="in-client" list="client-datalist" oninput="renderCart()" placeholder="Enter name (optional for cash)" class="input" />
+            <datalist id="client-datalist"></datalist>
+            <details class="client-suggestions">
+              <summary>Show suggested names</summary>
+              <div id="client-chips" class="chips"></div>
+            </details>
+          </div>
+
+          <details class="custom-item-details">
+            <summary>+ Add custom one-off item</summary>
+            <form onsubmit="addCustomItemToCart(event)" class="custom-item-form">
+              <div class="custom-item-field custom-item-name-field">
+                <label for="custom-item-name">Item Name</label>
+                <input type="text" id="custom-item-name" required class="input" />
+              </div>
+              <div class="custom-item-field">
+                <label for="custom-item-price">Price (₱)</label>
+                <input type="number" id="custom-item-price" min="0.01" step="0.01" required class="input" />
+              </div>
+              <div class="custom-item-field">
+                <label for="custom-item-qty">Qty</label>
+                <input type="number" id="custom-item-qty" min="1" step="1" value="1" required class="input" />
+              </div>
+              <button type="submit" class="btn btn-primary custom-item-submit">Add</button>
+            </form>
+          </details>
+
+          <div id="deposit-banner" class="deposit-notice hidden">
+            <div style="display:flex; justify-content:space-between; font-weight:800;">
+              <span id="dep-banner-name"></span>
+              <span id="dep-banner-bal"></span>
+            </div>
+            <div id="dep-banner-detail" style="font-size:0.7rem; margin-top:0.15rem;"></div>
+          </div>
+
+          <div class="cart-box">
+            <div id="cart-items" class="cart-items"></div>
+            <div id="cart-deduct-row" class="cart-sub hidden" style="color:var(--sky); font-weight:700;">
+              <span>Auto-Deducted Deposit</span>
+              <span id="cart-deduct-val">-₱0.00</span>
+            </div>
+            <div class="cart-total">
+              <span id="cart-total-label" style="font-size:0.75rem; text-transform:uppercase;">Net Due</span>
+              <span id="cart-total-val" style="font-size:1.1rem; color:#34d399;">₱0.00</span>
+            </div>
+          </div>
+
+          <div class="mode-toggle">
+            <button type="button" id="mode-cash" onclick="setPaymentMode('Cash')" class="mode-btn active-cash">Cash / Deposit</button>
+            <button type="button" id="mode-utang" onclick="setPaymentMode('Utang')" class="mode-btn">Utang (Debt)</button>
+          </div>
+
+          <button type="button" id="btn-save-txn" onclick="saveTransaction()" class="btn btn-emerald w-full" style="padding:0.7rem;">
+            Save Cash Sale (₱0.00)
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom: Calendar + Purchased Items Summary (A-Z) + Day Activity -->
+      <div class="main-grid">
+        <div class="card span-7">
+          <div class="cal-head">
+            <div>
+              <h2 id="cal-month-title" style="font-size:0.95rem; font-weight:800;">Month Year</h2>
+              <p style="font-size:0.7rem; color:var(--text-muted);">Click any day to inspect purchased items &amp; activity</p>
+            </div>
+            <div style="display:flex; gap:0.35rem;">
+              <button type="button" onclick="shiftMonth(-1)" class="btn btn-soft" style="padding:0.35rem 0.6rem;">&larr;</button>
+              <button type="button" onclick="jumpToday()" class="btn btn-soft" style="padding:0.35rem 0.65rem; font-size:0.75rem;">Today</button>
+              <button type="button" onclick="shiftMonth(1)" class="btn btn-soft" style="padding:0.35rem 0.6rem;">&rarr;</button>
+            </div>
+          </div>
+
+          <div class="calendar-month-summary">
+            <div class="calendar-month-total calendar-month-cash">
+              <span>Monthly Total Money</span>
+              <strong id="cal-month-cash">₱0.00</strong>
+            </div>
+            <div class="calendar-month-total calendar-month-utang">
+              <span>Monthly Unpaid Utang</span>
+              <strong id="cal-month-utang">₱0.00</strong>
+            </div>
+          </div>
+
+          <div class="cal-weekdays">
+            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+          </div>
+          <div id="cal-days" class="cal-grid"></div>
+        </div>
+
+        <div class="card span-5">
+          <button type="button" id="btn-toggle-daily-summaries" class="btn btn-soft w-full summary-toggle" aria-controls="daily-summaries-modal" aria-expanded="false" onclick="toggleDailySummaries()">View Daily Summaries</button>
+
+          <!-- Separate Activity on <date>: Sales, Utangs created & Utang payments received -->
+          <div style="margin-bottom:0.5rem;">
+            <h3 style="font-size:0.88rem; font-weight:800;">Activity on <span id="act-date-label" class="c-primary"></span></h3>
+            <p style="font-size:0.7rem; color:var(--text-muted);">Sales, deposits, Utangs &amp; payments · recorded time shown</p>
+          </div>
+          <div id="activity-list" class="activity-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 2: UTANG & DEPOSITS LEDGER -->
+    <div id="view-ledger" class="hidden" style="display:flex; flex-direction:column; gap:1rem;">
+      <div class="card">
+        <h2 style="font-size:0.95rem; font-weight:800; margin-bottom:0.5rem;">Client Deposit Balances</h2>
+        <div id="ledger-deposits"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.75rem;">
+          <h2 style="font-size:0.95rem; font-weight:800;">Utang Ledger</h2>
+          <input type="text" id="ledger-filter" oninput="renderLedger()" placeholder="Filter borrower..." class="input" style="max-width:15rem;" />
+        </div>
+        <div class="utang-selection-toolbar">
+          <p id="selected-utang-summary" class="utang-selection-summary">Select borrowers to total their outstanding Utang.</p>
+          <p id="selected-utang-total" class="utang-selection-total" hidden></p>
+          <div class="utang-selection-actions">
+            <button type="button" id="btn-clear-selected-utangs" onclick="clearSelectedUtangBorrowers()" class="btn btn-soft" disabled>Clear Selection</button>
+            <button type="button" id="btn-pay-selected-utangs" onclick="openBulkPayModal()" class="btn btn-emerald" disabled>Pay All Selected</button>
+          </div>
+        </div>
+        <div id="ledger-utangs"></div>
+      </div>
+    </div>
+
+    <!-- VIEW 3: WEEKLY INVENTORY & SALES SHEET -->
+    <div id="view-weekly" class="hidden weekly-view">
+      <div class="card weekly-controls">
+        <div>
+          <h2>Weekly Inventory &amp; Sales</h2>
+          <p>Sales and totals sync from saved POS records. Stock counts are saved by week.</p>
+        </div>
+        <div class="weekly-control-actions">
+          <button type="button" onclick="shiftWeeklyWeek(-7)" class="btn btn-soft">Prev Week</button>
+          <button type="button" onclick="goToThisWeek()" class="btn btn-soft">This Week</button>
+          <button type="button" onclick="shiftWeeklyWeek(7)" class="btn btn-soft">Next Week</button>
+          <button type="button" onclick="printWeeklySheet()" class="btn btn-primary">Print / Save as PDF</button>
+        </div>
+      </div>
+      <details class="card weekly-customizer">
+        <summary>Customize Weekly Sheet Items</summary>
+        <div id="weekly-customizer-body" class="weekly-customizer-body"></div>
+      </details>
+      <section id="weekly-sheet" class="weekly-sheet">
+        <header class="weekly-sheet-header">
+          <h1>PTM Store Weekly Inventory &amp; Sales Sheet</h1>
+          <p id="weekly-week-range"></p>
+        </header>
+        <div id="weekly-table-wrap" class="weekly-table-wrap"></div>
+      </section>
+    </div>
+  </div>
+
+  
+  <script src="js/storage.js"></script>
+  <script src="js/catalog.js"></script>
+  <script src="js/pos.js"></script>
+  <script src="js/calendar.js"></script>
+  <script src="js/weekly.js"></script>
+  <script>
+    startCloudSync();
+    window.addEventListener('load', startCloudSync);
+  </script>
+</body>
+</html>
