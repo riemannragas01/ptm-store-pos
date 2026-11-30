@@ -6,6 +6,49 @@ const ITEM_NAME_ALIASES = new Map([
 const ITEM_CANONICAL_NAMES = new Map([
   ['dutchmill', 'Dutchmill']
 ]);
+const CATALOG_CATEGORIES = ['Court / Pickleball', 'Food', 'Drinks', 'Ice Cream', 'Others'];
+
+function detectCatalogCategory(name, preferredCategory) {
+  if (CATALOG_CATEGORIES.includes(preferredCategory) && preferredCategory !== 'Others') {
+    return preferredCategory;
+  }
+  if (typeof getWeeklyCategoryForItem === 'function') {
+    const weeklyCategory = getWeeklyCategoryForItem(name);
+    if (weeklyCategory && weeklyCategory !== 'Others') return weeklyCategory;
+  }
+  const key = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  if (/\b(court|pickleball|pickle ball|paddle|open play|drill hub)\b/.test(key) ||
+      (key.includes('ptm') && /\b(ball|balls)\b/.test(key))) {
+    return 'Court / Pickleball';
+  }
+  if (/\b(ice cream|icecream|sorbet|gelato)\b/.test(key)) return 'Ice Cream';
+  if (/\b(drink|juice|water|coke|cola|coffee|kopiko|milk|tea|beer|soda|yakult|vitamilk|mogu|c2\s?solo|c2|chuckie|del\s?monte|dutch\s*m(?:illk?|ilk)|nature'?s?\s+spring|pocari|red horse|san mig|smirnoff|jack\s+daniels)\b/.test(key)) {
+    return 'Drinks';
+  }
+  if (/\b(food|snack|chips|chicharon|bread|rice|noodle|biscuit|cookie|candy|chocolate|ding\s?dong|happy|nova|piattos)\b/.test(key)) {
+    return 'Food';
+  }
+  return 'Others';
+}
+
+function getCatalogCategory(item) {
+  if (item && typeof getWeeklyCategoryForItem === 'function') {
+    const weeklyCategory = getWeeklyCategoryForItem(item.name, item.id);
+    if (weeklyCategory && weeklyCategory !== 'Others' &&
+        (item.category === 'Others' || item.category === 'Court / Pickleball')) {
+      return weeklyCategory;
+    }
+  }
+  return detectCatalogCategory(item && item.name, item && item.category);
+}
+
+function initializeCatalogCategorySelect() {
+  const select = document.getElementById('new-item-category');
+  if (!select) return;
+  select.innerHTML = `<option value="">Auto-detect</option>` + CATALOG_CATEGORIES.map(category =>
+    `<option value="${esc(category)}">${esc(category)}</option>`
+  ).join('');
+}
 
 function normalizeItemName(name) {
   const compact = String(name || '').trim().toLowerCase().replace(/\s+/g, '');
@@ -211,6 +254,7 @@ function rememberClient(name) {
       const priceEl = document.getElementById('new-item-price');
       const name = nameEl.value.trim();
       const price = money(parseFloat(priceEl.value));
+      const category = document.getElementById('new-item-category').value;
 
       if (!name || isNaN(price) || price <= 0) return;
 
@@ -221,6 +265,7 @@ function rememberClient(name) {
       if (existing) {
         existing.name = canonicalItemName(name);
         existing.price = price;
+        existing.category = detectCatalogCategory(name, category);
         existing.mostPurchased = matches.some(item => item.mostPurchased);
         syncCatalogItemReferences(
           getCatalogItemId(existing),
@@ -238,6 +283,7 @@ function rememberClient(name) {
           id,
           name: canonicalItemName(name),
           price,
+          category: detectCatalogCategory(name, category),
           mostPurchased: false
         });
         showToast(`Saved "${canonicalItemName(name)}" (${peso(price)})`);
@@ -246,6 +292,7 @@ function rememberClient(name) {
       saveState();
       nameEl.value = '';
       priceEl.value = '';
+      document.getElementById('new-item-category').value = '';
       nameEl.focus();
       renderAll();
     }
@@ -266,6 +313,7 @@ function rememberClient(name) {
       ev.stopPropagation();
       const name = document.getElementById('edit-n-' + id).value.trim();
       const price = money(parseFloat(document.getElementById('edit-p-' + id).value));
+      const category = document.getElementById('edit-c-' + id).value;
       if (!name || isNaN(price) || price <= 0) return;
 
       const item = state.catalog.find(i => i.id === id);
@@ -281,6 +329,7 @@ function rememberClient(name) {
           const previousNames = [oldName, ...duplicates.map(existing => existing.name)];
           duplicate.name = canonicalItemName(name);
           duplicate.price = price;
+          duplicate.category = detectCatalogCategory(name, category);
           duplicate.mostPurchased = item.mostPurchased || duplicates.some(existing => existing.mostPurchased);
           syncCatalogItemReferences(
             getCatalogItemId(duplicate),
@@ -295,6 +344,7 @@ function rememberClient(name) {
         } else {
           item.name = canonicalItemName(name);
           item.price = price;
+          item.category = detectCatalogCategory(name, category);
           syncCatalogItemReferences(oldId, [], [oldName], item.name);
           showToast(`Updated "${item.name}"`);
         }
@@ -386,6 +436,10 @@ function rememberClient(name) {
           return `
             <div class="cat-card" style="flex-direction:column; align-items:stretch; border-color:var(--primary);">
               <input type="text" id="edit-n-${item.id}" value="${esc(item.name)}" class="input" style="margin-bottom:0.35rem;" />
+              <label for="edit-c-${item.id}">Category</label>
+              <select id="edit-c-${item.id}" class="input" style="margin-bottom:0.35rem;">
+                ${CATALOG_CATEGORIES.map(category => `<option value="${esc(category)}"${getCatalogCategory(item) === category ? ' selected' : ''}>${esc(category)}</option>`).join('')}
+              </select>
               <input type="number" id="edit-p-${item.id}" step="0.01" min="0.01" value="${item.price}" class="input" style="margin-bottom:0.35rem;" />
               <div style="display:flex; justify-content:flex-end; gap:0.35rem;">
                 <button type="button" onclick="cancelEditItem(event)" class="mini-btn">Cancel</button>
@@ -415,6 +469,8 @@ function rememberClient(name) {
         `;
       }).join('');
     }
+
+    initializeCatalogCategorySelect();
 
     // Client Deposits
     function addDeposit(e) {

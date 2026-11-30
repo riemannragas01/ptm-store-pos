@@ -2276,6 +2276,526 @@
       }
     }
 
+    .court-pos-view {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      min-width: 0;
+    }
+
+    .court-pos-heading h2,
+    .court-list-heading h2,
+    .court-pay-heading h3 {
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .court-pos-heading p,
+    .court-list-heading p,
+    .court-pay-heading p {
+      margin-top: 0.2rem;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+    }
+
+    .court-price-settings {
+      margin-top: 0.75rem;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      background: var(--surface-alt);
+    }
+
+    .court-price-settings > summary {
+      cursor: pointer;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    #court-price-form {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.65rem;
+      margin-top: 0.65rem;
+    }
+
+    .court-price-grid {
+      display: grid;
+      width: 100%;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.65rem;
+    }
+
+    .court-price-field,
+    .court-sale-form label,
+    .court-list-heading label,
+    #court-pay-modal form label {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      gap: 0.25rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+
+    .court-sale-form {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      align-items: end;
+      gap: 0.65rem;
+      margin-top: 1rem;
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .court-sale-form [hidden] {
+      display: none !important;
+    }
+
+    .court-sale-price {
+      display: flex;
+      min-height: 2.6rem;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.1rem;
+      padding: 0.45rem 0.6rem;
+      border-radius: 0.65rem;
+      background: var(--surface-alt);
+    }
+
+    .court-sale-price span {
+      color: var(--text-muted);
+      font-size: 0.65rem;
+      font-weight: 700;
+    }
+
+    .court-sale-price strong {
+      font-size: 0.82rem;
+    }
+
+    .court-sale-total {
+      background: var(--emerald-soft);
+    }
+
+    .court-sale-total strong { color: var(--emerald); }
+
+    .court-sale-form > button {
+      min-height: 2.6rem;
+    }
+
+    .court-list-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .court-list-heading label {
+      width: min(100%, 13rem);
+    }
+
+    .court-sales-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .court-sale-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      padding: 0.7rem;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--sky);
+      border-radius: 0.7rem;
+      background: var(--surface-alt);
+    }
+
+    .court-sale-row.is-unpaid { border-left-color: var(--rose); }
+    .court-sale-row.is-paid { border-left-color: var(--emerald); }
+
+    .court-sale-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .court-sale-info strong {
+      font-size: 0.8rem;
+      overflow-wrap: anywhere;
+    }
+
+    .court-sale-info span {
+      color: var(--text-muted);
+      font-size: 0.68rem;
+    }
+
+    .court-sale-status {
+      font-size: 0.68rem;
+      font-weight: 800;
+    }
+
+    .court-sale-status.is-paid { color: var(--emerald); }
+    .court-sale-status.is-unpaid { color: var(--rose); }
+
+    .court-sale-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 0.35rem;
+      flex: 0 0 auto;
+    }
+
+    .court-sale-actions .btn {
+      padding: 0.4rem 0.55rem;
+      font-size: 0.68rem;
+    }
+
+    .court-empty {
+      padding: 0.65rem 0;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+    }
+
+    .court-pay-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.6rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .court-pay-balance {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+      padding: 0.65rem;
+      border-radius: 0.65rem;
+      background: var(--rose-soft);
+      color: var(--rose);
+      font-size: 0.75rem;
+    }
+
+    #court-pay-modal form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    #court-pay-modal form label:not(:first-child) {
+      margin-top: 0.35rem;
+    }
+
+    .court-pay-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      margin-top: 0.55rem;
+    }
+
+    .breakdown-view {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      min-width: 0;
+    }
+
+    .breakdown-controls,
+    .breakdown-calculator {
+      min-width: 0;
+    }
+
+    .breakdown-heading h2,
+    .breakdown-calculator-heading h2 {
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .breakdown-heading p,
+    .breakdown-calculator-heading p {
+      margin-top: 0.2rem;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+    }
+
+    .breakdown-filter-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.65rem;
+      margin-top: 0.8rem;
+    }
+
+    .breakdown-filter-grid label {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+
+    .breakdown-filter-grid [hidden] {
+      display: none !important;
+    }
+
+    .breakdown-period-label {
+      margin-top: 0.55rem;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+    }
+
+    .breakdown-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    .breakdown-summary-card {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.22rem;
+      border-top: 3px solid var(--primary);
+    }
+
+    .breakdown-summary-card span {
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .breakdown-summary-card strong {
+      color: var(--primary);
+      font-size: 1.05rem;
+      overflow-wrap: anywhere;
+    }
+
+    .breakdown-summary-card small {
+      color: var(--text-muted);
+      font-size: 0.68rem;
+    }
+
+    .breakdown-total-card {
+      border-top-color: var(--emerald);
+      background: var(--emerald-soft);
+    }
+
+    .breakdown-total-card strong {
+      color: var(--emerald);
+      font-size: 1.2rem;
+    }
+
+    .breakdown-category-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    .breakdown-status-note {
+      grid-column: 1 / -1;
+      color: var(--text-muted);
+      font-size: 0.7rem;
+    }
+
+    .breakdown-category-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      min-width: 0;
+      border-left: 4px solid var(--sky);
+    }
+
+    .breakdown-category-card h3 {
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+
+    .breakdown-category-card > span {
+      color: var(--text-muted);
+      font-size: 0.68rem;
+    }
+
+    .breakdown-category-total {
+      font-size: 1.05rem;
+      color: var(--primary);
+    }
+
+    .breakdown-paid-split,
+    .breakdown-unpaid-split {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.4rem;
+      padding-top: 0.3rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.68rem;
+    }
+
+    .breakdown-paid-split { color: var(--emerald); }
+    .breakdown-unpaid-split { color: var(--rose); }
+    .breakdown-paid-split strong,
+    .breakdown-unpaid-split strong { white-space: nowrap; }
+
+    .breakdown-calculator-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .breakdown-selection-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .breakdown-selection-actions .btn {
+      padding: 0.4rem 0.65rem;
+      font-size: 0.7rem;
+    }
+
+    .breakdown-selection-options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.8rem;
+      margin-top: 0.8rem;
+    }
+
+    .breakdown-choice-group {
+      display: flex;
+      align-content: flex-start;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      min-width: 0;
+    }
+
+    .breakdown-choice-group h3 {
+      flex-basis: 100%;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .breakdown-choice {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      min-height: 2rem;
+      max-width: 100%;
+      padding: 0.35rem 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 0.6rem;
+      background: var(--bg);
+      font-size: 0.7rem;
+      overflow-wrap: anywhere;
+    }
+
+    .breakdown-choice input {
+      flex: 0 0 auto;
+      accent-color: var(--primary);
+    }
+
+    .breakdown-choice small {
+      color: var(--text-muted);
+      font-size: 0.62rem;
+    }
+
+    .breakdown-empty {
+      color: var(--text-muted);
+      font-size: 0.72rem;
+    }
+
+    .breakdown-calculator-results {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.55rem;
+      margin-top: 0.9rem;
+    }
+
+    .breakdown-calculator-results > div {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      min-width: 0;
+      padding: 0.65rem;
+      border-radius: 0.65rem;
+      background: var(--bg);
+    }
+
+    .breakdown-calculator-results span {
+      color: var(--text-muted);
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+
+    .breakdown-calculator-results strong {
+      font-size: 0.95rem;
+      overflow-wrap: anywhere;
+    }
+
+    .breakdown-result-total {
+      background: var(--emerald-soft) !important;
+    }
+
+    .breakdown-result-total strong,
+    .breakdown-result-paid strong { color: var(--emerald); }
+
+    .breakdown-result-unpaid strong { color: var(--rose); }
+
+    @media (max-width: 1023px) {
+      .court-price-grid,
+      .court-sale-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .breakdown-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .breakdown-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .breakdown-category-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .court-list-heading {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .court-list-heading label {
+        width: 100%;
+      }
+
+      .court-sale-row {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .court-sale-actions {
+        justify-content: flex-start;
+      }
+
+      .breakdown-calculator-heading {
+        flex-direction: column;
+      }
+
+      .breakdown-selection-options {
+        grid-template-columns: 1fr;
+      }
+
+      .breakdown-calculator-results {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
     @media print {
       @page {
         margin: 8mm;

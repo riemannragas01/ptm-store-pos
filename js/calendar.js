@@ -514,6 +514,14 @@ function renderAll() {
       if (!document.getElementById('view-ledger').classList.contains('hidden')) {
         renderLedger();
       }
+      if (typeof renderBreakdown === 'function' &&
+          !document.getElementById('view-breakdown').classList.contains('hidden')) {
+        renderBreakdown();
+      }
+      if (typeof renderCourtPOS === 'function' &&
+          !document.getElementById('view-court-pos').classList.contains('hidden')) {
+        renderCourtPOS();
+      }
     }
 
 loadState();

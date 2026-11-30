@@ -16,7 +16,9 @@ const SYNC_TABLES = [
       id: record.id,
       name: record.name,
       price: record.price,
-      category: record.category || 'Others',
+      category: typeof getCatalogCategory === 'function'
+        ? getCatalogCategory(record)
+        : (record.category || 'Others'),
       most_purchased: Boolean(record.mostPurchased),
       updated_at: updatedAt,
       deleted_at: null
@@ -27,6 +29,58 @@ const SYNC_TABLES = [
       price: row.price,
       mostPurchased: Boolean(row.most_purchased),
       ...(row.category ? { category: row.category } : {}),
+      updatedAt: row.updated_at
+    })
+  },
+  {
+    name: 'court_pos_items',
+    stateKey: 'courtPosItems',
+    key: 'id',
+    toCloud: (record, updatedAt) => ({
+      id: record.id,
+      name: record.name,
+      price: record.price,
+      updated_at: updatedAt,
+      deleted_at: null
+    }),
+    fromCloud: row => ({
+      id: row.id,
+      name: row.name,
+      price: Number(row.price) || 0,
+      updatedAt: row.updated_at
+    })
+  },
+  {
+    name: 'court_pos_sales',
+    stateKey: 'courtSales',
+    key: 'id',
+    toCloud: (record, updatedAt) => ({
+      id: record.id,
+      date: record.date,
+      item_id: record.itemId,
+      item_name: record.itemName,
+      qty: record.qty,
+      unit_price: record.unitPrice,
+      type: record.type,
+      client: record.client || '',
+      total: record.total,
+      deposit_deducted: record.depositDeducted || 0,
+      payments: record.payments || [],
+      updated_at: updatedAt,
+      deleted_at: null
+    }),
+    fromCloud: row => ({
+      id: row.id,
+      date: row.date,
+      itemId: row.item_id,
+      itemName: row.item_name,
+      qty: Number(row.qty) || 0,
+      unitPrice: Number(row.unit_price) || 0,
+      type: row.type,
+      client: row.client || '',
+      total: Number(row.total) || 0,
+      depositDeducted: Number(row.deposit_deducted) || 0,
+      payments: Array.isArray(row.payments) ? row.payments : [],
       updatedAt: row.updated_at
     })
   },
@@ -137,6 +191,8 @@ let syncRunning = false;
 let syncLastError = '';
 let savedRecordSnapshots = {};
 let syncListenersAdded = false;
+let missingOptionalSyncTables = new Set();
+const OPTIONAL_SYNC_TABLES = new Set(['court_pos_items', 'court_pos_sales']);
 
 function loadSyncConfig() {
   try {
@@ -270,6 +326,9 @@ function updateSyncStatus() {
     label = pending ? `Sign in to sync • ${pending} pending` : 'Sign in to sync';
   } else if (pending) {
     label = `Online • ${pending} pending`;
+    if (missingOptionalSyncTables.size) {
+      title = `Create the missing Supabase table(s) to sync Court POS data: ${Array.from(missingOptionalSyncTables).join(', ')}.`;
+    }
   } else {
     stateName = 'synced';
     label = 'Online • Synced';
@@ -498,6 +557,28 @@ async function fetchCloudTableRows(tableName) {
   }
 }
 
+function isMissingOptionalSyncTableError(error) {
+  const code = String(error && error.code || '');
+  const message = String(error && error.message || '');
+  return code === '42P01' || code === 'PGRST205' ||
+    /relation .* does not exist|could not find the table .* schema cache/i.test(message);
+}
+
+async function fetchCloudRowsForSync(tableNames, missingTables) {
+  const results = await Promise.all(tableNames.map(async tableName => {
+    try {
+      return [tableName, await fetchCloudTableRows(tableName)];
+    } catch (error) {
+      if (OPTIONAL_SYNC_TABLES.has(tableName) && isMissingOptionalSyncTableError(error)) {
+        missingTables.add(tableName);
+        return [tableName, []];
+      }
+      throw error;
+    }
+  }));
+  return Object.fromEntries(results);
+}
+
 function rowKey(tableName, row) {
   return String(tableName === 'weekly_sheets' ? row.week_key : row.id);
 }
@@ -659,23 +740,17 @@ function mergeCloudRowsIntoState(cloudRowsByTable) {
 
 async function performCloudSync() {
   const tableNames = SYNC_TABLES.map(table => table.name).concat('weekly_sheets');
-  const fetched = await Promise.all(tableNames.map(async tableName => [
-    tableName,
-    await fetchCloudTableRows(tableName)
-  ]));
-  const cloudRowsByTable = Object.fromEntries(fetched);
+  const missingTables = new Set();
+  const cloudRowsByTable = await fetchCloudRowsForSync(tableNames, missingTables);
 
   queueBootstrapRecords(cloudRowsByTable);
   const operations = readSyncQueue();
   for (const operation of operations) {
+    if (missingTables.has(operation.table)) continue;
     await pushSyncOperation(operation, cloudRowsByTable);
   }
 
-  const refreshed = await Promise.all(tableNames.map(async tableName => [
-    tableName,
-    await fetchCloudTableRows(tableName)
-  ]));
-  const latestCloudRows = Object.fromEntries(refreshed);
+  const latestCloudRows = await fetchCloudRowsForSync(tableNames, missingTables);
   syncApplyingChanges = true;
   try {
     mergeCloudRowsIntoState(latestCloudRows);
@@ -685,6 +760,8 @@ async function performCloudSync() {
   } finally {
     syncApplyingChanges = false;
   }
+  missingOptionalSyncTables = missingTables;
+  updateSyncStatus();
 }
 
 async function syncNow(manual) {
@@ -722,7 +799,8 @@ async function syncNow(manual) {
   } finally {
     syncRunning = false;
     updateSyncStatus();
-    if (!syncLastError && supabaseUser && readSyncQueue().length && navigator.onLine) {
+    if (!syncLastError && missingOptionalSyncTables.size === 0 &&
+        supabaseUser && readSyncQueue().length && navigator.onLine) {
       window.setTimeout(syncNow, 0);
     }
   }
@@ -739,6 +817,9 @@ function startCloudSync() {
     }
     savedRecordSnapshots = snapshotStateRecords();
     syncTrackingReady = true;
+    if (typeof migratePTMPickleballToCourtPOS === 'function') {
+      migratePTMPickleballToCourtPOS();
+    }
   }
   if (!syncListenersAdded) {
     window.addEventListener('online', () => syncNow());
@@ -759,6 +840,9 @@ function startCloudSync() {
 
     let state = {
       catalog: [],   // { id, name, price }
+      courtPosItems: [],
+      courtSales: [],
+      courtPosMigrationVersion: 0,
       deposits: [],  // { id, client, date, amount, remaining }
       depositReturns: [], // { id, client, date, amount }
       txns: [],      // { id, date, client, type: 'Cash'|'Utang', items: [{ name, catalogId?, isCustom?, price, qty, lineTotal? }], subtotal, depositDeducted, total }
@@ -883,6 +967,8 @@ function startCloudSync() {
         transactions: [],
         utangs: [],
         payments: [],
+        courtSales: [],
+        courtPayments: [],
         purchasedItems: [],
         totalPurchasedItems: 0,
         totalUtang: 0
@@ -915,6 +1001,17 @@ function startCloudSync() {
       state.payments.forEach(record => {
         const entry = getEntry(record.paidDate);
         if (entry) entry.payments.push(record);
+      });
+      state.courtSales.forEach(record => {
+        const saleEntry = getEntry(record.date);
+        if (saleEntry) {
+          const { payments, ...saleWithoutPayments } = record;
+          saleEntry.courtSales.push({ ...saleWithoutPayments, payments: [] });
+        }
+        (record.payments || []).forEach(payment => {
+          const paymentEntry = getEntry(payment.paidDate);
+          if (paymentEntry) paymentEntry.courtPayments.push({ ...payment, saleId: record.id });
+        });
       });
 
       Object.keys(grouped).forEach(date => {
@@ -970,7 +1067,7 @@ function startCloudSync() {
     }
 
     function normalizeClientReferences() {
-      ['deposits', 'depositReturns', 'txns', 'payments'].forEach(collection => {
+      ['deposits', 'depositReturns', 'txns', 'payments', 'courtSales'].forEach(collection => {
         state[collection].forEach(record => {
           record.client = normalizeClientName(record.client);
         });
@@ -997,7 +1094,7 @@ function startCloudSync() {
         ? Object.values(parsed.dailyData)
         : [];
       const hasIndexedRecords = indexed.some(day =>
-        ['deposits', 'depositReturns', 'transactions', 'txns', 'utangs', 'payments']
+        ['deposits', 'depositReturns', 'transactions', 'txns', 'utangs', 'payments', 'courtSales', 'courtPayments']
           .some(key => Array.isArray(day[key]))
       );
 
@@ -1014,8 +1111,22 @@ function startCloudSync() {
               : Array.isArray(day.utangs) ? day.utangs : [];
           return all.concat(list);
         }, []);
+        const hasStoredCourtSales = Array.isArray(parsed.courtSales);
+        const courtSales = hasStoredCourtSales ? parsed.courtSales : records('courtSales');
+        if (!hasStoredCourtSales) {
+          records('courtPayments').forEach(payment => {
+            const sale = courtSales.find(record => record.id === payment.saleId);
+            if (sale) {
+              if (!Array.isArray(sale.payments)) sale.payments = [];
+              sale.payments.push({ id: payment.id, paidDate: payment.paidDate, amount: payment.amount });
+            }
+          });
+        }
         state = {
           catalog: Array.isArray(parsed.catalog) ? parsed.catalog : [],
+          courtPosItems: Array.isArray(parsed.courtPosItems) ? parsed.courtPosItems : [],
+          courtSales,
+          courtPosMigrationVersion: Number(parsed.courtPosMigrationVersion) || 0,
           deposits: records('deposits'),
           depositReturns: records('depositReturns'),
           txns: transactions,
@@ -1025,6 +1136,9 @@ function startCloudSync() {
       } else {
         state = {
           catalog: Array.isArray(parsed.catalog) ? parsed.catalog : [],
+          courtPosItems: Array.isArray(parsed.courtPosItems) ? parsed.courtPosItems : [],
+          courtSales: Array.isArray(parsed.courtSales) ? parsed.courtSales : [],
+          courtPosMigrationVersion: Number(parsed.courtPosMigrationVersion) || 0,
           deposits: Array.isArray(parsed.deposits) ? parsed.deposits : [],
           depositReturns: Array.isArray(parsed.depositReturns) ? parsed.depositReturns : [],
           txns: Array.isArray(parsed.txns) ? parsed.txns : [],
@@ -1038,8 +1152,11 @@ function startCloudSync() {
 
     function createBackupData() {
       return {
-        schemaVersion: 2,
+        schemaVersion: 4,
         catalog: state.catalog,
+        courtPosItems: state.courtPosItems,
+        courtSales: state.courtSales,
+        courtPosMigrationVersion: state.courtPosMigrationVersion,
         clients: state.clients,
         dailyData: rebuildDailyData()
       };
@@ -1047,6 +1164,9 @@ function startCloudSync() {
 
     function saveState() {
       normalizeClientReferences();
+      if (typeof getCatalogCategory === 'function') {
+        state.catalog.forEach(item => { item.category = getCatalogCategory(item); });
+      }
       if (typeof linkTransactionItemsToCatalog === 'function') linkTransactionItemsToCatalog();
       if (syncTrackingReady && !syncApplyingChanges) trackStateChanges();
       const raw = JSON.stringify(createBackupData());
@@ -1178,7 +1298,7 @@ function startCloudSync() {
           if (!isDateKey(date)) throw new Error('The JSON file does not contain a valid day.');
 
           const day = parsed.dailyData && parsed.dailyData[date] ? parsed.dailyData[date] : parsed;
-          const hasDailyRecords = ['deposits', 'depositReturns', 'transactions', 'txns', 'utangs', 'payments']
+          const hasDailyRecords = ['deposits', 'depositReturns', 'transactions', 'txns', 'utangs', 'payments', 'courtSales', 'courtPayments']
             .some(key => Array.isArray(day[key]));
           if (!hasDailyRecords) throw new Error('The JSON file does not contain daily records.');
 
@@ -1188,6 +1308,8 @@ function startCloudSync() {
           const importedDeposits = Array.isArray(day.deposits) ? day.deposits : [];
           const importedReturns = Array.isArray(day.depositReturns) ? day.depositReturns : [];
           const importedPayments = Array.isArray(day.payments) ? day.payments : [];
+          const importedCourtSales = Array.isArray(day.courtSales) ? day.courtSales : [];
+          const importedCourtPayments = Array.isArray(day.courtPayments) ? day.courtPayments : [];
           const previousIds = new Set(state.txns.filter(txn => txn.date === date).map(txn => txn.id));
           const importedIds = new Set(importedTxns.map(txn => txn.id));
           const removedTxnIds = new Set([...previousIds].filter(id => !importedIds.has(id)));
@@ -1200,6 +1322,17 @@ function startCloudSync() {
           state.payments = state.payments
             .filter(record => record.paidDate !== date && !removedTxnIds.has(record.txnId))
             .concat(importedPayments.map(record => ({ ...record, paidDate: date })));
+          state.courtSales = state.courtSales
+            .filter(record => record.date !== date)
+            .map(record => ({
+              ...record,
+              payments: (record.payments || []).filter(payment => payment.paidDate !== date)
+            }))
+            .concat(importedCourtSales.map(record => ({ ...record, date, payments: [] })));
+          importedCourtPayments.forEach(payment => {
+            const sale = state.courtSales.find(record => record.id === payment.saleId);
+            if (sale) sale.payments.push({ id: payment.id, paidDate: date, amount: payment.amount });
+          });
 
           selectedDate = date;
           const [year, month] = date.split('-').map(Number);

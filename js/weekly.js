@@ -162,6 +162,20 @@ function resolveWeeklyItem(name) {
   };
 }
 
+function getWeeklyCategoryForItem(name, catalogId) {
+  if (typeof weeklyLayoutState === 'undefined') return '';
+  const targetId = String(catalogId || '');
+  const targetName = resolveWeeklyItem(name).key;
+  for (const category of weeklyLayoutState) {
+    const match = category.items.find(item =>
+      (targetId && String(item.catalogId || '') === targetId) ||
+      (targetName && resolveWeeklyItem(item.name).key === targetName)
+    );
+    if (match) return category.name;
+  }
+  return '';
+}
+
 function createDefaultWeeklyLayout() {
   const layout = WEEKLY_STANDARD_CATEGORIES.map(category => ({
     name: category.name,

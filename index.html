@@ -214,10 +214,12 @@
       <div class="nav-group">
         <div class="pill-tabs">
           <button type="button" id="btn-tab-pos" onclick="setView('pos')" class="tab-btn active">POS &amp; Calendar</button>
+          <button type="button" id="btn-tab-court-pos" onclick="setView('court-pos')" class="tab-btn">Court POS</button>
           <button type="button" id="btn-tab-ledger" onclick="setView('ledger')" class="tab-btn">
             Utang &amp; Deposits <span id="unpaid-badge" class="badge hidden">0</span>
           </button>
           <button type="button" id="btn-tab-weekly" onclick="setView('weekly')" class="tab-btn">Weekly Sheet (PDF)</button>
+          <button type="button" id="btn-tab-breakdown" onclick="setView('breakdown')" class="tab-btn">Breakdown &amp; Calculator</button>
         </div>
         <span id="sync-status" class="sync-status" role="status" aria-live="polite">Local only</span>
         <button type="button" onclick="toggleBackupModal()" class="btn btn-soft" style="padding:0.4rem 0.65rem; font-size:0.75rem;">Backup</button>
@@ -263,11 +265,15 @@
             <details class="custom-item-details catalog-add-details">
               <summary>Add a Store Item</summary>
               <form onsubmit="addCatalogItem(event)" class="field-row catalog-add-form">
-                <div class="col-6">
+                <div class="col-4">
                   <label for="new-item-name">Item Name</label>
                   <input type="text" id="new-item-name" required placeholder="e.g., Asukal, Bigas, Kape" class="input" />
                 </div>
                 <div class="col-3">
+                  <label for="new-item-category">Category</label>
+                  <select id="new-item-category" class="input"></select>
+                </div>
+                <div class="col-2">
                   <label for="new-item-price">Price (₱)</label>
                   <input type="number" id="new-item-price" step="0.01" min="0.01" required placeholder="0.00" class="input" />
                 </div>
@@ -465,6 +471,81 @@
       </div>
     </div>
 
+    <!-- VIEW 3: SEPARATE COURT POS -->
+    <div id="view-court-pos" class="hidden court-pos-view">
+      <section class="card">
+        <div class="court-pos-heading">
+          <div>
+            <h2>Court &amp; Open Play POS</h2>
+            <p>Separate from the Store Catalog POS. Set the fixed prices below before recording sales.</p>
+          </div>
+        </div>
+        <details class="court-price-settings" open>
+          <summary>Fixed Court POS Prices</summary>
+          <form id="court-price-form" onsubmit="saveCourtPrices(event)">
+            <div id="court-price-editor" class="court-price-grid"></div>
+            <button type="submit" class="btn btn-primary">Save Fixed Prices</button>
+          </form>
+        </details>
+        <form id="court-sale-form" class="court-sale-form" onsubmit="recordCourtSale(event)">
+          <label>
+            <span>Sale Date</span>
+            <input id="court-sale-date" type="date" class="input" required />
+          </label>
+          <label>
+            <span>Court Item</span>
+            <select id="court-sale-item" class="input" onchange="updateCourtSaleEstimate()"></select>
+          </label>
+          <label>
+            <span>Quantity</span>
+            <input id="court-sale-qty" type="number" min="1" step="1" value="1" class="input" required oninput="updateCourtSaleEstimate()" />
+          </label>
+          <label>
+            <span>Payment Type</span>
+            <select id="court-sale-type" class="input" onchange="updateCourtSaleMode()">
+              <option value="Cash">Cash</option>
+              <option value="Utang">Utang</option>
+            </select>
+          </label>
+          <label id="court-sale-client-field" hidden>
+            <span>Borrower Name</span>
+            <input id="court-sale-client" type="text" list="client-datalist" class="input" autocomplete="off" />
+          </label>
+          <div class="court-sale-price">
+            <span>Fixed Unit Price</span><strong id="court-sale-unit-price">Not set</strong>
+          </div>
+          <div class="court-sale-price court-sale-total">
+            <span>Sale Total</span><strong id="court-sale-total">₱0.00</strong>
+          </div>
+          <button id="court-sale-submit" type="submit" class="btn btn-emerald">Record Court Sale</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="court-list-heading">
+          <div>
+            <h2>Court POS Sales</h2>
+            <p>Separate sales recorded for the selected date.</p>
+          </div>
+          <label>
+            <span>Sale Date</span>
+            <input id="court-sales-date" type="date" class="input" onchange="renderCourtPOS()" />
+          </label>
+        </div>
+        <div id="court-sales-list" class="court-sales-list"></div>
+      </section>
+
+      <section class="card">
+        <div class="court-list-heading">
+          <div>
+            <h2>Outstanding Court Utang</h2>
+            <p>Record later payments here; these are separate from Store POS Utang.</p>
+          </div>
+        </div>
+        <div id="court-utangs-list" class="court-sales-list"></div>
+      </section>
+    </div>
+
     <!-- VIEW 3: WEEKLY INVENTORY & SALES SHEET -->
     <div id="view-weekly" class="hidden weekly-view">
       <div class="card weekly-controls">
@@ -492,14 +573,125 @@
         <div id="weekly-table-wrap" class="weekly-table-wrap"></div>
       </section>
     </div>
+
+    <!-- VIEW 4: REVENUE BREAKDOWN & CALCULATOR -->
+    <div id="view-breakdown" class="hidden breakdown-view">
+      <section class="card breakdown-controls">
+        <div class="breakdown-heading">
+          <div>
+            <h2>Revenue Breakdown &amp; Calculator</h2>
+            <p>Review product sales by date range, category, or item.</p>
+          </div>
+        </div>
+        <div class="breakdown-filter-grid">
+          <label>
+            <span>Timeframe</span>
+            <select id="breakdown-timeframe" class="input" onchange="updateBreakdownTimeframe()">
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </label>
+          <label id="breakdown-date-field">
+            <span id="breakdown-date-label">Date</span>
+            <input id="breakdown-date" type="date" class="input" onchange="renderBreakdown()" />
+          </label>
+          <label id="breakdown-month-field" hidden>
+            <span>Month</span>
+            <input id="breakdown-month" type="month" class="input" onchange="renderBreakdown()" />
+          </label>
+          <label>
+            <span>Payment basis</span>
+            <select id="breakdown-basis" class="input" onchange="renderBreakdown()">
+              <option value="sales">Total Sales (Cash + Utang)</option>
+              <option value="collected">Cash Collected Only</option>
+            </select>
+          </label>
+        </div>
+        <p id="breakdown-period-label" class="breakdown-period-label"></p>
+      </section>
+
+      <section class="breakdown-summary-grid" aria-label="Pickleball revenue breakdown">
+        <article class="card breakdown-summary-card breakdown-total-card">
+          <span>Total PTM Pickleball Revenue</span>
+          <strong id="breakdown-pickleball-total">₱0.00</strong>
+          <small id="breakdown-pickleball-qty">0 items sold</small>
+        </article>
+        <article class="card breakdown-summary-card" data-pickleball-card="court3">
+          <span>Court 3 Open Play</span><strong>₱0.00</strong><small>0 sales</small>
+        </article>
+        <article class="card breakdown-summary-card" data-pickleball-card="drillhub">
+          <span>Walk In Drill Hub</span><strong>₱0.00</strong><small>0 sales</small>
+        </article>
+        <article class="card breakdown-summary-card" data-pickleball-card="walkin">
+          <span>Walk In Open Play</span><strong>₱0.00</strong><small>0 sales</small>
+        </article>
+        <article class="card breakdown-summary-card" data-pickleball-card="rental">
+          <span>Paddle Rental</span><strong>₱0.00</strong><small>0 sales</small>
+        </article>
+        <article class="card breakdown-summary-card" data-pickleball-card="ptm">
+          <span>PTM PickleBall</span><strong>₱0.00</strong><small>0 units</small>
+        </article>
+      </section>
+
+      <section class="breakdown-category-grid" aria-label="Store category breakdown">
+        <p class="breakdown-status-note">Paid and unpaid amounts show the current payment status of sales originating in the selected timeframe.</p>
+        <article class="card breakdown-category-card" data-breakdown-category="Food"></article>
+        <article class="card breakdown-category-card" data-breakdown-category="Drinks"></article>
+        <article class="card breakdown-category-card" data-breakdown-category="Ice Cream"></article>
+        <article class="card breakdown-category-card" data-breakdown-category="Others"></article>
+      </section>
+
+      <section class="card breakdown-calculator">
+        <div class="breakdown-calculator-heading">
+          <div>
+            <h2>Custom Selection Calculator</h2>
+            <p>Select any mix of categories and individual items for this period.</p>
+          </div>
+          <div class="breakdown-selection-actions">
+            <button type="button" class="btn btn-soft" onclick="setBreakdownSelection(true)">Select All</button>
+            <button type="button" class="btn btn-soft" onclick="setBreakdownSelection(false)">Clear Selection</button>
+          </div>
+        </div>
+        <div id="breakdown-selection-options" class="breakdown-selection-options"></div>
+        <p id="breakdown-calculator-basis-note" class="breakdown-period-label"></p>
+        <div id="breakdown-calculator-results" class="breakdown-calculator-results"></div>
+      </section>
+    </div>
   </div>
 
+  <div id="court-pay-modal" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="court-pay-title">
+    <div class="modal">
+      <div class="court-pay-heading">
+        <div>
+          <h3 id="court-pay-title">Record Court Utang Payment</h3>
+          <p id="court-pay-sub"></p>
+        </div>
+        <button type="button" onclick="closeCourtPayModal()" class="mini-btn" aria-label="Close payment dialog">✕</button>
+      </div>
+      <div class="court-pay-balance">
+        <span>Remaining Balance</span><strong id="court-pay-balance"></strong>
+      </div>
+      <form onsubmit="submitCourtPayment(event)">
+        <label for="court-pay-amount">Payment Amount (₱)</label>
+        <input id="court-pay-amount" type="number" min="0.01" step="0.01" class="input" required />
+        <label for="court-pay-date">Payment Date</label>
+        <input id="court-pay-date" type="date" class="input" required />
+        <div class="court-pay-actions">
+          <button type="button" onclick="closeCourtPayModal()" class="btn btn-soft">Cancel</button>
+          <button type="submit" class="btn btn-emerald">Save Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
   
   <script src="js/storage.js"></script>
   <script src="js/catalog.js"></script>
   <script src="js/pos.js"></script>
   <script src="js/calendar.js"></script>
   <script src="js/weekly.js"></script>
+  <script src="js/court-pos.js"></script>
+  <script src="js/breakdown.js"></script>
   <script>
     startCloudSync();
     window.addEventListener('load', startCloudSync);

@@ -44,37 +44,31 @@ function getUtangInfo(txn) {
     }
 
     function setView(view) {
-      const posView = document.getElementById('view-pos');
-      const ledgerView = document.getElementById('view-ledger');
-      const weeklyView = document.getElementById('view-weekly');
-      const btnPos = document.getElementById('btn-tab-pos');
-      const btnLedger = document.getElementById('btn-tab-ledger');
-      const btnWeekly = document.getElementById('btn-tab-weekly');
+      const views = {
+        pos: document.getElementById('view-pos'),
+        'court-pos': document.getElementById('view-court-pos'),
+        ledger: document.getElementById('view-ledger'),
+        weekly: document.getElementById('view-weekly'),
+        breakdown: document.getElementById('view-breakdown')
+      };
+      const buttons = {
+        pos: document.getElementById('btn-tab-pos'),
+        'court-pos': document.getElementById('btn-tab-court-pos'),
+        ledger: document.getElementById('btn-tab-ledger'),
+        weekly: document.getElementById('btn-tab-weekly'),
+        breakdown: document.getElementById('btn-tab-breakdown')
+      };
+      const selectedView = views[view] ? view : 'pos';
+      Object.keys(views).forEach(name => {
+        views[name].classList.toggle('hidden', name !== selectedView);
+        buttons[name].classList.toggle('active', name === selectedView);
+      });
+      document.querySelector('.stats-grid').classList.toggle('hidden', selectedView === 'court-pos');
 
-      if (view === 'pos') {
-        posView.classList.remove('hidden');
-        ledgerView.classList.add('hidden');
-        weeklyView.classList.add('hidden');
-        btnPos.classList.add('active');
-        btnLedger.classList.remove('active');
-        btnWeekly.classList.remove('active');
-      } else {
-        posView.classList.add('hidden');
-        btnPos.classList.remove('active');
-        if (view === 'ledger') {
-          ledgerView.classList.remove('hidden');
-          weeklyView.classList.add('hidden');
-          btnLedger.classList.add('active');
-          btnWeekly.classList.remove('active');
-          renderLedger();
-        } else {
-          ledgerView.classList.add('hidden');
-          weeklyView.classList.remove('hidden');
-          btnLedger.classList.remove('active');
-          btnWeekly.classList.add('active');
-          renderWeeklySheet();
-        }
-      }
+      if (selectedView === 'court-pos') renderCourtPOS();
+      if (selectedView === 'ledger') renderLedger();
+      if (selectedView === 'weekly') renderWeeklySheet();
+      if (selectedView === 'breakdown') renderBreakdown();
     }
 
     function initializeResponsiveClientDetails() {
