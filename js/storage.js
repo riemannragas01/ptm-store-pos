@@ -17,6 +17,7 @@ const SYNC_TABLES = [
       name: record.name,
       price: record.price,
       category: record.category || 'Others',
+      most_purchased: Boolean(record.mostPurchased),
       updated_at: updatedAt,
       deleted_at: null
     }),
@@ -24,6 +25,7 @@ const SYNC_TABLES = [
       id: row.id,
       name: row.name,
       price: row.price,
+      mostPurchased: Boolean(row.most_purchased),
       ...(row.category ? { category: row.category } : {}),
       updatedAt: row.updated_at
     })
@@ -1078,11 +1080,6 @@ function startCloudSync() {
       const [year, month, day] = value.split('-').map(Number);
       const date = new Date(year, month - 1, day);
       return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
-    }
-
-    function updateDayFileButton() {
-      const button = document.getElementById('btn-save-day-data');
-      if (button) button.textContent = `Save Day Data (${selectedDate}.json)`;
     }
 
     function getDailyFileData(date) {

@@ -219,7 +219,6 @@
         </div>
         <span id="sync-status" class="sync-status" role="status" aria-live="polite">Local only</span>
         <button type="button" onclick="toggleBackupModal()" class="btn btn-soft" style="padding:0.4rem 0.65rem; font-size:0.75rem;">Backup</button>
-        <button type="button" id="btn-save-day-data" onclick="saveDayData()" class="btn btn-primary" style="padding:0.4rem 0.65rem; font-size:0.75rem;">Save Day Data</button>
       </div>
     </header>
 
@@ -276,6 +275,25 @@
               </form>
             </details>
 
+            <details class="custom-item-details">
+              <summary>+ Add custom one-off item</summary>
+              <form onsubmit="addCustomItemToCart(event)" class="custom-item-form">
+                <div class="custom-item-field custom-item-name-field">
+                  <label for="custom-item-name">Item Name</label>
+                  <input type="text" id="custom-item-name" required class="input" />
+                </div>
+                <div class="custom-item-field">
+                  <label for="custom-item-price">Price (₱)</label>
+                  <input type="number" id="custom-item-price" min="0.01" step="0.01" required class="input" />
+                </div>
+                <div class="custom-item-field">
+                  <label for="custom-item-qty">Qty</label>
+                  <input type="number" id="custom-item-qty" min="1" step="1" value="1" required class="input" />
+                </div>
+                <button type="submit" class="btn btn-primary custom-item-submit">Add</button>
+              </form>
+            </details>
+
             <div style="margin-bottom:0.65rem;">
               <input type="text" id="cat-search" oninput="renderCatalog()" placeholder="Search items..." class="input" />
             </div>
@@ -326,25 +344,6 @@
               <div id="client-chips" class="chips"></div>
             </details>
           </div>
-
-          <details class="custom-item-details">
-            <summary>+ Add custom one-off item</summary>
-            <form onsubmit="addCustomItemToCart(event)" class="custom-item-form">
-              <div class="custom-item-field custom-item-name-field">
-                <label for="custom-item-name">Item Name</label>
-                <input type="text" id="custom-item-name" required class="input" />
-              </div>
-              <div class="custom-item-field">
-                <label for="custom-item-price">Price (₱)</label>
-                <input type="number" id="custom-item-price" min="0.01" step="0.01" required class="input" />
-              </div>
-              <div class="custom-item-field">
-                <label for="custom-item-qty">Qty</label>
-                <input type="number" id="custom-item-qty" min="1" step="1" value="1" required class="input" />
-              </div>
-              <button type="submit" class="btn btn-primary custom-item-submit">Add</button>
-            </form>
-          </details>
 
           <div id="deposit-banner" class="deposit-notice hidden">
             <div style="display:flex; justify-content:space-between; font-weight:800;">
@@ -412,10 +411,20 @@
         <div class="card span-5">
           <button type="button" id="btn-toggle-daily-summaries" class="btn btn-soft w-full summary-toggle" aria-controls="daily-summaries-modal" aria-expanded="false" onclick="toggleDailySummaries()">View Daily Summaries</button>
 
-          <!-- Separate Activity on <date>: Sales, Utangs created & Utang payments received -->
+          <!-- Activity and totals for the selected date -->
           <div style="margin-bottom:0.5rem;">
             <h3 style="font-size:0.88rem; font-weight:800;">Activity on <span id="act-date-label" class="c-primary"></span></h3>
             <p style="font-size:0.7rem; color:var(--text-muted);">Sales, deposits, Utangs &amp; payments · recorded time shown</p>
+          </div>
+          <div class="daily-activity-totals">
+            <div class="daily-activity-total">
+              <span>Total Money</span>
+              <strong id="activity-total-money" class="c-emerald">₱0.00</strong>
+            </div>
+            <div class="daily-activity-total">
+              <span>Total Utang</span>
+              <strong id="activity-current-utang" class="c-amber">₱0.00</strong>
+            </div>
           </div>
           <div id="activity-list" class="activity-list"></div>
         </div>

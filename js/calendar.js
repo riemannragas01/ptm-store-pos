@@ -485,10 +485,11 @@
       document.getElementById('val-day-cash').textContent = peso(dayCash);
       document.getElementById('lbl-day-utang').textContent = `Day Unpaid Utang (${fmtShort(selectedDate)})`;
       document.getElementById('val-day-utang').textContent = peso(dayUtang);
+      document.getElementById('activity-total-money').textContent = peso(dayCash);
+      document.getElementById('activity-current-utang').textContent = peso(dayUtang);
       document.getElementById('val-deposits').textContent = peso(getTotalDeposits());
       document.getElementById('val-total-utang').textContent = peso(totalUtang);
       document.getElementById('pos-date').textContent = selectedDate;
-      updateDayFileButton();
 
       const badge = document.getElementById('unpaid-badge');
       if (unpaidCount > 0) {
