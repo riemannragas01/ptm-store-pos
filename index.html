@@ -259,19 +259,22 @@
             </div>
             <p class="section-desc">Most-purchased items appear first. Use an item's three-dot menu to add it to the receipt or manage it.</p>
 
-            <form onsubmit="addCatalogItem(event)" class="field-row">
-              <div class="col-6">
-                <label for="new-item-name">Item Name</label>
-                <input type="text" id="new-item-name" required placeholder="e.g., Asukal, Bigas, Kape" class="input" />
-              </div>
-              <div class="col-3">
-                <label for="new-item-price">Price (₱)</label>
-                <input type="number" id="new-item-price" step="0.01" min="0.01" required placeholder="0.00" class="input" />
-              </div>
-              <div class="col-3">
-                <button type="submit" class="btn btn-primary w-full">+ Save Item</button>
-              </div>
-            </form>
+            <details class="custom-item-details catalog-add-details">
+              <summary>Add a Store Item</summary>
+              <form onsubmit="addCatalogItem(event)" class="field-row catalog-add-form">
+                <div class="col-6">
+                  <label for="new-item-name">Item Name</label>
+                  <input type="text" id="new-item-name" required placeholder="e.g., Asukal, Bigas, Kape" class="input" />
+                </div>
+                <div class="col-3">
+                  <label for="new-item-price">Price (₱)</label>
+                  <input type="number" id="new-item-price" step="0.01" min="0.01" required placeholder="0.00" class="input" />
+                </div>
+                <div class="col-3">
+                  <button type="submit" class="btn btn-primary w-full">+ Save Item</button>
+                </div>
+              </form>
+            </details>
 
             <div style="margin-bottom:0.65rem;">
               <input type="text" id="cat-search" oninput="renderCatalog()" placeholder="Search items..." class="input" />
@@ -281,10 +284,10 @@
           </div>
 
           <!-- Add Client Deposit -->
-          <div class="card">
-            <div class="section-title">
+          <details class="card deposit-panel">
+            <summary class="section-title deposit-panel-summary">
               <span>Client Deposit (Advance Balance)</span>
-            </div>
+            </summary>
             <p class="section-desc">Add advance cash for a client. It automatically deducts when that client's name is entered on the receipt.</p>
 
             <form onsubmit="addDeposit(event)" class="field-row" style="margin-bottom:0.35rem;">
@@ -301,11 +304,11 @@
               </div>
             </form>
             <div id="deposit-chips" class="chips"></div>
-          </div>
+          </details>
         </div>
 
         <!-- Right: Current Receipt / POS -->
-        <div class="card span-5">
+        <div class="card span-5 receipt-card">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
             <div>
               <h2 style="font-size:0.95rem; font-weight:800;">Current Receipt</h2>

@@ -280,6 +280,29 @@
       margin-bottom: 0.25rem;
     }
 
+    .deposit-panel-summary {
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .deposit-panel-summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .deposit-panel-summary::after {
+      width: 0.5rem;
+      height: 0.5rem;
+      border-right: 2px solid var(--primary);
+      border-bottom: 2px solid var(--primary);
+      content: '';
+      transform: rotate(45deg);
+      transition: transform 0.15s ease;
+    }
+
+    .deposit-panel[open] .deposit-panel-summary::after {
+      transform: rotate(225deg);
+    }
+
     .section-desc {
       font-size: 0.75rem;
       color: var(--text-muted);
@@ -601,6 +624,10 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 0.5rem;
       padding: 0.65rem;
+    }
+
+    .catalog-add-form {
+      margin-bottom: 0;
     }
 
     .custom-item-field {
@@ -1603,6 +1630,10 @@
     }
 
     @media (max-width: 760px) {
+      #view-pos > .main-grid:first-child > .receipt-card {
+        order: -1;
+      }
+
       .weekly-layout-editor {
         grid-template-columns: 1fr;
       }
