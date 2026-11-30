@@ -494,7 +494,9 @@
           </label>
           <label>
             <span>Court Item</span>
-            <select id="court-sale-item" class="input" onchange="updateCourtSaleEstimate()"></select>
+            <select id="court-sale-item" class="input" required onchange="updateCourtSaleEstimate()">
+              <option value="" selected disabled>Select a court item</option>
+            </select>
           </label>
           <label>
             <span>Quantity</span>

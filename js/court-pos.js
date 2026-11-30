@@ -267,6 +267,7 @@ function recordCourtSale(event) {
   state.courtSales.push(sale);
   if (type === 'Utang') rememberClient(client);
   document.getElementById('court-sales-date').value = date;
+  document.getElementById('court-sale-item').value = '';
   document.getElementById('court-sale-qty').value = '1';
   document.getElementById('court-sale-type').value = 'Cash';
   clientInput.value = '';
@@ -337,12 +338,10 @@ function renderCourtPOS() {
   renderCourtPriceEditor();
   const select = document.getElementById('court-sale-item');
   const selectedId = select.value;
-  select.innerHTML = state.courtPosItems.map(item =>
+  select.innerHTML = `<option value="" disabled>Select a court item</option>` + state.courtPosItems.map(item =>
     `<option value="${esc(item.id)}"${item.id === selectedId ? ' selected' : ''}>${esc(item.name)}</option>`
   ).join('');
-  if (!state.courtPosItems.some(item => item.id === select.value)) {
-    select.value = state.courtPosItems[0] ? state.courtPosItems[0].id : '';
-  }
+  select.value = state.courtPosItems.some(item => item.id === selectedId) ? selectedId : '';
   updateCourtSaleMode();
   updateCourtSaleEstimate();
   renderCourtSalesList();
