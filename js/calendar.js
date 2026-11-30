@@ -154,30 +154,32 @@
       }
 
       wrap.innerHTML = `
-        <table class="sum-table">
-          <thead>
-            <tr>
-              <th>Item (A–Z)</th>
-              <th class="num">Qty</th>
-              <th class="num paid-column">Paid</th>
-              <th class="num">Unpaid Utang</th>
-              <th class="num">Price</th>
-              <th class="num">Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rows.map(r => `
+        <div class="daily-summary-table-wrap">
+          <table class="sum-table">
+            <thead>
               <tr>
-                <td style="font-weight:700;">${esc(r.name)}</td>
-                <td class="num">${r.qty}</td>
-                <td class="num paid-column">${r.paidQty}</td>
-                <td class="num">${r.unpaidQty}</td>
-                <td class="num">${peso(r.price)}</td>
-                <td class="num" style="font-weight:800;">${peso(r.line)}</td>
+                <th>Item (A–Z)</th>
+                <th class="num">Qty</th>
+                <th class="num paid-column">Paid</th>
+                <th class="num">Unpaid Utang</th>
+                <th class="num">Price</th>
+                <th class="num">Total</th>
               </tr>
-            `).join('')}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              ${rows.map(r => `
+                <tr>
+                  <td style="font-weight:700;">${esc(r.name)}</td>
+                  <td class="num">${r.qty}</td>
+                  <td class="num paid-column">${r.paidQty}</td>
+                  <td class="num">${r.unpaidQty}</td>
+                  <td class="num">${peso(r.price)}</td>
+                  <td class="num" style="font-weight:800;">${peso(r.line)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
         <div class="sum-total-bar">
           <span>Total of Purchased Items</span>
           <span>${peso(totalAmt)}</span>
@@ -216,7 +218,7 @@
 
       dayDeps.forEach(d => {
         html += `
-          <div class="act-row">
+          <div class="act-row act-row-deposit">
             <div>
               <span class="tag tag-dep">DEPOSIT</span>
               <strong style="margin-left:0.35rem;">${esc(d.client)}</strong>
@@ -230,7 +232,7 @@
 
       dayReturns.forEach(r => {
         html += `
-          <div class="act-row">
+          <div class="act-row act-row-refund">
             <div>
               <span class="tag tag-utang">CASH REFUND</span>
               <strong style="margin-left:0.35rem;">${esc(r.client)}</strong>
@@ -249,8 +251,9 @@
         const paymentDetail = txn
           ? `For ${fmtShort(txn.date)} utang · ${statusAsOfDate.settled ? `Paid on ${fmtDate(selectedDate)}` : `Remaining ${peso(statusAsOfDate.remaining)}`}`
           : `For ${fmtShort(p.origDate)} utang`;
+        const paymentClass = statusAsOfDate && statusAsOfDate.settled ? 'act-row-paid' : 'act-row-partial';
         html += `
-          <div class="act-row">
+          <div class="act-row ${paymentClass}">
             <div>
               <span class="tag ${statusAsOfDate && statusAsOfDate.settled ? 'tag-paid' : 'tag-dep'}">${paymentLabel}</span>
               <strong style="margin-left:0.35rem;">${esc(p.client)}</strong>
@@ -270,7 +273,7 @@
 
         if (t.type === 'Cash') {
           html += `
-            <div class="act-row">
+            <div class="act-row act-row-cash">
               <div style="min-width:0;">
                 <span class="tag tag-cash">CASH</span>
                 <strong style="margin-left:0.35rem;">${esc(t.client)}</strong>
@@ -288,9 +291,10 @@
           const originDateInfo = getUtangInfoOnOriginDate(t);
           const settledDate = getUtangSettledDate(t);
           const paidLater = settledDate && settledDate !== t.date;
+          const activityClass = info.settled ? 'act-row-paid' : info.paid > 0 ? 'act-row-partial' : 'act-row-unpaid';
           const statusLabel = originDateInfo.settled ? 'SETTLED' : 'UTANG';
           html += `
-            <div class="act-row">
+            <div class="act-row ${activityClass}">
               <div style="min-width:0;">
                 <span class="tag ${originDateInfo.settled ? 'tag-paid' : 'tag-utang'}">${statusLabel}</span>
                 <strong style="margin-left:0.35rem;">${esc(t.client)}</strong>
@@ -336,18 +340,18 @@
 
       const renderBorrower = borrower => {
         const status = borrower.remaining <= 0.009
-          ? { label: 'PAID', className: 'tag-paid' }
+          ? { label: 'PAID', className: 'tag-paid', cardClass: 'daily-summary-utang-card-paid' }
           : borrower.paid > 0
-            ? { label: 'PARTIALLY PAID', className: 'tag-dep' }
-            : { label: 'UNPAID', className: 'tag-utang' };
+            ? { label: 'PARTIALLY PAID', className: 'tag-dep', cardClass: 'daily-summary-utang-card-partial' }
+            : { label: 'UNPAID', className: 'tag-utang', cardClass: 'daily-summary-utang-card-unpaid' };
         const items = groupItemsByName(borrower.items)
           .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
           .map(i => `${esc(i.name)} (${i.qty}x ${peso(i.price)})`)
           .join(', ');
         const paidLaterDates = Array.from(borrower.paidLaterDates).sort();
         return `
-          <div style="padding:0.45rem 0; border-bottom:1px solid var(--border); font-size:0.75rem;">
-            <div style="display:flex; justify-content:space-between; gap:0.5rem;">
+          <div class="daily-summary-record daily-summary-utang-card ${status.cardClass}">
+            <div class="daily-summary-record-heading">
               <strong>${esc(borrower.client)}</strong>
               <strong class="c-amber">${peso(borrower.amount)}</strong>
             </div>
@@ -409,8 +413,8 @@
             ? `No cash returned · Current balance: ${peso(depositSummary.remaining)}`
             : 'Deposit spent · No cash returned';
         return `
-          <div style="padding:0.45rem 0; border-bottom:1px solid var(--border); font-size:0.75rem;">
-            <div style="display:flex; justify-content:space-between; gap:0.5rem;">
+          <div class="daily-summary-record" style="padding:0.45rem 0; border-bottom:1px solid var(--border); font-size:0.75rem;">
+            <div class="daily-summary-record-heading">
               <strong>${esc(depositor.client)}</strong>
               <strong class="c-sky">Deposit used: ${peso(depositor.amount)}</strong>
             </div>

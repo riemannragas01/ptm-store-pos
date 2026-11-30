@@ -38,8 +38,10 @@
             <button type="button" onclick="shiftSelectedDay(1)" class="btn btn-soft" aria-label="Next day" title="Next day">&rarr;</button>
           </div>
         </div>
-        <button type="button" onclick="printDailySummaries()" class="btn btn-primary">Print Unpaid Summaries</button>
-        <button type="button" onclick="toggleDailySummaries()" class="btn btn-soft">Close</button>
+        <div class="daily-summaries-actions">
+          <button type="button" onclick="printDailySummaries()" class="btn btn-primary">Print Unpaid Summaries</button>
+          <button type="button" onclick="toggleDailySummaries()" class="btn btn-soft">Close</button>
+        </div>
       </header>
       <div class="daily-summaries-grid">
         <div class="purchased-box daily-summary-purchased">

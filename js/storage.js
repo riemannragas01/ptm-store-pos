@@ -957,12 +957,16 @@ function startCloudSync() {
 
     const CLIENT_NAME_ALIASES = new Map([
       ['princess', 'Ate Princess'],
-      ['gwen', "Ma'am Gwen"]
+      ['gwen', 'Maam Gwen'],
+      ['maam gwen', 'Maam Gwen'],
+      ['love', 'Maam Love'],
+      ['maam love', 'Maam Love']
     ]);
 
     function normalizeClientName(name) {
       if (typeof name !== 'string') return name;
-      return CLIENT_NAME_ALIASES.get(name.trim().toLowerCase()) || name;
+      const key = name.trim().toLowerCase().replace(/['’]/g, '');
+      return CLIENT_NAME_ALIASES.get(key) || name;
     }
 
     function normalizeClientReferences() {

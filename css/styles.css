@@ -884,6 +884,57 @@
       margin-top: 0.4rem;
     }
 
+    .daily-summary-table-wrap {
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .daily-summary-record {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .daily-summary-utang-card {
+      margin: 0.4rem 0;
+      padding: 0.6rem 0.65rem;
+      border: 1px solid;
+      border-left-width: 4px;
+      border-radius: 0.6rem;
+      font-size: 0.75rem;
+    }
+
+    .daily-summary-utang-card-paid {
+      border-color: #a7f3d0;
+      border-left-color: var(--emerald);
+      background: var(--emerald-soft);
+    }
+
+    .daily-summary-utang-card-unpaid {
+      border-color: #fecdd3;
+      border-left-color: var(--rose);
+      background: var(--rose-soft);
+    }
+
+    .daily-summary-utang-card-partial {
+      border-color: #bae6fd;
+      border-left-color: var(--sky);
+      background: var(--sky-soft);
+    }
+
+    .daily-summary-record-heading {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.35rem 0.5rem;
+    }
+
+    .daily-summary-record-heading strong:last-child {
+      margin-left: auto;
+      white-space: nowrap;
+    }
+
     .sum-table th, .sum-table td {
       padding: 0.4rem 0.5rem;
       border-bottom: 1px solid #f1f5f9;
@@ -1198,16 +1249,53 @@
     }
 
     .act-row {
-      padding: 0.7rem;
-      border-bottom: 1px solid #f1f5f9;
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
       gap: 0.5rem;
+      margin: 0.4rem;
+      padding: 0.7rem;
+      border: 1px solid var(--border);
+      border-left-width: 4px;
+      border-radius: 0.65rem;
+      background: #fff;
       font-size: 0.75rem;
     }
 
-    .act-row:last-child { border-bottom: none; }
+    .act-row > div:first-child {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .act-row > div:last-child {
+      flex-shrink: 0;
+    }
+
+    .act-row-paid {
+      border-color: #a7f3d0;
+      border-left-color: var(--emerald);
+      background: var(--emerald-soft);
+    }
+
+    .act-row-cash {
+      border-color: var(--border-strong);
+      border-left-color: #475569;
+      background: #f1f5f9;
+    }
+
+    .act-row-unpaid,
+    .act-row-refund {
+      border-color: #fecdd3;
+      border-left-color: var(--rose);
+      background: var(--rose-soft);
+    }
+
+    .act-row-partial,
+    .act-row-deposit {
+      border-color: #bae6fd;
+      border-left-color: var(--sky);
+      background: var(--sky-soft);
+    }
 
     .activity-time {
       margin-top: 0.15rem;
@@ -1276,6 +1364,12 @@
       display: flex;
       align-items: center;
       gap: 0.45rem;
+    }
+
+    .daily-summaries-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
     }
 
     .daily-summaries-nav button {
@@ -1910,6 +2004,112 @@
     }
 
     @media (max-width: 760px) {
+      .backdrop.daily-summaries-backdrop {
+        align-items: stretch;
+        justify-content: flex-start;
+        padding: 0;
+      }
+
+      .daily-summaries-dialog {
+        width: 100%;
+        max-width: none;
+        height: 100vh;
+        height: 100dvh;
+        padding: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+
+      .daily-summaries-header {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.6rem;
+        max-width: none;
+        margin: 0;
+        padding: max(0.75rem, env(safe-area-inset-top)) 0.75rem 0.75rem;
+        border-bottom: 1px solid var(--border);
+        background: var(--bg);
+        box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+      }
+
+      .daily-summaries-date-controls {
+        min-width: 0;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+
+      .daily-summaries-header h2 {
+        min-width: 0;
+        font-size: 1rem;
+      }
+
+      .daily-summaries-header h2 span {
+        display: block;
+        margin-top: 0.05rem;
+        font-size: 0.74rem;
+      }
+
+      .daily-summaries-nav {
+        flex-shrink: 0;
+        gap: 0.35rem;
+      }
+
+      .daily-summaries-nav button {
+        width: 2.75rem;
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+        padding: 0;
+      }
+
+      .daily-summaries-actions {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.5rem;
+      }
+
+      .daily-summaries-actions .btn {
+        min-height: 2.75rem;
+        padding: 0.5rem 0.65rem;
+      }
+
+      .daily-summaries-actions .btn-soft {
+        min-width: 5rem;
+      }
+
+      .daily-summaries-grid {
+        min-width: 0;
+        max-width: none;
+        margin: 0;
+        padding: 0.75rem;
+        gap: 0.65rem;
+      }
+
+      .daily-summaries-grid .purchased-box {
+        min-width: 0;
+        padding: 0.7rem;
+      }
+
+      .daily-summary-purchased > div:first-child {
+        align-items: flex-start !important;
+        gap: 0.4rem;
+      }
+
+      .daily-summary-table-wrap .sum-table {
+        min-width: 34rem;
+      }
+
+      .summary-status-row {
+        align-items: flex-start;
+      }
+
+      .summary-toggle {
+        min-height: 2.75rem;
+      }
+
       .weekly-controls {
         align-items: stretch;
         flex-direction: column;
@@ -2114,6 +2314,7 @@
 
       body.daily-summaries-printing .daily-summaries-dialog {
         page: daily-summary;
+        width: auto;
         height: auto;
         overflow: visible;
         padding: 0;
@@ -2126,8 +2327,24 @@
       }
 
       body.daily-summaries-printing .daily-summaries-header {
+        position: static;
         justify-content: flex-start;
         margin-bottom: 0.5rem;
+        padding: 0;
+        border: 0;
+        box-shadow: none;
+      }
+
+      body.daily-summaries-printing .daily-summaries-grid {
+        padding: 0;
+      }
+
+      body.daily-summaries-printing .daily-summary-table-wrap {
+        overflow: visible;
+      }
+
+      body.daily-summaries-printing .sum-table {
+        min-width: 0;
       }
 
       body.daily-summaries-printing .daily-summaries-header button,

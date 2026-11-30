@@ -94,7 +94,7 @@
     {
       "id": "txn_1795853571421_d9vo",
       "date": "2026-11-28",
-      "client": "Ma'am Gwen",
+      "client": "Maam Gwen",
       "type": "Utang",
       "items": [
         {
@@ -441,7 +441,7 @@
     {
       "id": "txn_1795853571421_d9vo",
       "date": "2026-11-28",
-      "client": "Ma'am Gwen",
+      "client": "Maam Gwen",
       "type": "Utang",
       "items": [
         {
@@ -590,7 +590,7 @@
     {
       "id": "pay_1795860813423_7o9d",
       "txnId": "txn_1795853571421_d9vo",
-      "client": "Ma'am Gwen",
+      "client": "Maam Gwen",
       "origDate": "2026-11-28",
       "paidDate": "2026-11-28",
       "amount": 150
