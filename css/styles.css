@@ -2796,6 +2796,165 @@
       }
     }
 
+    @media (max-width: 1023px) {
+      .topbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .brand,
+      .brand > div:last-child {
+        min-width: 0;
+      }
+
+      .nav-group {
+        display: grid;
+        width: 100%;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .pill-tabs {
+        display: grid;
+        width: 100%;
+        grid-column: 1 / -1;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.3rem;
+      }
+
+      .tab-btn {
+        justify-content: center;
+        min-width: 0;
+        min-height: 2.75rem;
+        padding: 0.45rem 0.35rem;
+        font-size: 0.72rem;
+        line-height: 1.2;
+        text-align: center;
+      }
+
+      #btn-tab-breakdown {
+        grid-column: 1 / -1;
+      }
+
+      .sync-status {
+        justify-content: center;
+        min-width: 0;
+        min-height: 2.75rem;
+        padding-inline: 0.65rem;
+        font-size: 0.7rem;
+      }
+
+      .nav-group > .btn {
+        min-height: 2.75rem;
+      }
+
+      .court-pos-view,
+      .breakdown-view {
+        gap: 0.7rem;
+      }
+
+      .court-pos-view > .card,
+      .breakdown-view > .card {
+        padding: 0.8rem;
+      }
+
+      .court-price-grid {
+        gap: 0.5rem;
+      }
+
+      .court-sale-form {
+        gap: 0.5rem;
+      }
+
+      #court-sale-client-field,
+      .court-sale-form > button {
+        grid-column: 1 / -1;
+      }
+
+      .court-sale-form > button,
+      .court-sale-actions .btn {
+        min-height: 2.75rem;
+      }
+
+      .court-sale-actions {
+        flex-wrap: nowrap;
+      }
+
+      .court-sale-actions .btn {
+        flex: 1 1 0;
+      }
+
+      .court-sale-info span {
+        overflow-wrap: anywhere;
+        line-height: 1.35;
+      }
+
+      .breakdown-filter-grid {
+        gap: 0.5rem;
+      }
+
+      .breakdown-summary-grid,
+      .breakdown-category-grid {
+        gap: 0.55rem;
+      }
+
+      .breakdown-summary-card,
+      .breakdown-category-card {
+        padding: 0.75rem;
+      }
+
+      .breakdown-choice {
+        min-height: 2.5rem;
+        padding: 0.45rem 0.55rem;
+      }
+
+      .breakdown-selection-actions .btn {
+        min-height: 2.75rem;
+      }
+
+      .breakdown-calculator-results > div {
+        min-height: 4.5rem;
+        padding: 0.65rem;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .topbar {
+        padding: 0.75rem;
+      }
+
+      .brand {
+        align-items: flex-start;
+        gap: 0.6rem;
+      }
+
+      .brand h1 {
+        font-size: 1rem;
+        line-height: 1.25;
+      }
+
+      .brand p {
+        font-size: 0.68rem;
+      }
+
+      .breakdown-filter-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .breakdown-calculator-heading {
+        gap: 0.6rem;
+      }
+
+      .breakdown-selection-actions {
+        width: 100%;
+      }
+
+      .breakdown-selection-actions .btn {
+        flex: 1 1 0;
+      }
+    }
+
     @media print {
       @page {
         margin: 8mm;
