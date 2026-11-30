@@ -1251,18 +1251,3 @@ function toggleBackupModal() {
       reader.readAsText(file);
     }
 
-    async function resetAllData() {
-      const authorized = await requireActionPassword({
-        title: 'Reset all store data?',
-        message: 'This permanently removes the catalog, deposits, sales, Utangs, and payments.',
-        confirmLabel: 'Reset all data',
-        danger: true
-      });
-      if (!authorized) return;
-      state = { catalog: [], deposits: [], depositReturns: [], txns: [], payments: [], clients: [] };
-      cart = [];
-      saveState();
-      renderAll();
-      toggleBackupModal();
-      showToast('All data reset');
-    }
