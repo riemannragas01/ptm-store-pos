@@ -77,6 +77,32 @@ function getUtangInfo(txn) {
       }
     }
 
+    function initializeResponsiveClientDetails() {
+      const clientDetails = document.getElementById('pos-client-details');
+      const desktopSlot = document.getElementById('desktop-client-details-slot');
+      const mobileSlot = document.getElementById('mobile-client-details-slot');
+      const depositPanel = document.querySelector('.deposit-panel');
+      const desktopDepositSlot = document.getElementById('desktop-deposit-slot');
+      const mobileDepositSlot = document.getElementById('mobile-deposit-slot');
+      const mobileLayout = window.matchMedia('(max-width: 1023px)');
+      const placeClientDetails = () => {
+        const target = mobileLayout.matches ? mobileSlot : desktopSlot;
+        if (clientDetails && target && clientDetails.parentElement !== target) {
+          target.appendChild(clientDetails);
+        }
+        const depositTarget = mobileLayout.matches ? mobileDepositSlot : desktopDepositSlot;
+        if (depositPanel && depositTarget && depositPanel.parentElement !== depositTarget) {
+          depositTarget.appendChild(depositPanel);
+        }
+      };
+
+      placeClientDetails();
+      mobileLayout.addEventListener('change', placeClientDetails);
+      window.addEventListener('resize', placeClientDetails);
+    }
+
+    initializeResponsiveClientDetails();
+
 // Cart & Checkout
     function addCartLine(name, price, qty, catalogId, isCustom) {
       const itemName = canonicalItemName(name);
@@ -588,16 +614,21 @@ function renderLedger() {
         : depList.map(d => {
           const summary = getDepositSummary(d.client);
           return `
-            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.5rem; padding:0.55rem 0; border-bottom:1px solid #f1f5f9; font-size:0.78rem;">
-              <div>
-                <strong>${esc(d.client)}</strong>
-                <div style="color:var(--text-muted); font-size:0.68rem; margin-top:0.15rem;">
-                  Deposited ${peso(summary.deposited)} · Returned ${peso(summary.returned)} · Spent ${peso(summary.spent)}
+            <div class="ledger-deposit-record">
+              <div class="ledger-deposit-details">
+                <strong class="ledger-deposit-client">${esc(d.client)}</strong>
+                <div class="ledger-deposit-breakdown">
+                  <span>Deposited: <strong>${peso(summary.deposited)}</strong></span>
+                  <span>Returned: <strong>${peso(summary.returned)}</strong></span>
+                  <span>Spent: <strong>${peso(summary.spent)}</strong></span>
                 </div>
               </div>
-              <div style="display:flex; align-items:center; gap:0.5rem;">
-                <span class="c-sky" style="font-weight:800;">Remaining: ${peso(summary.remaining)}</span>
-                ${summary.remaining > 0 ? `<button type="button" onclick="returnRemainingCash(this.dataset.client)" data-client="${esc(d.client)}" class="mini-btn">Return Remaining Cash</button>` : ''}
+              <div class="ledger-deposit-actions">
+                <div class="ledger-deposit-remaining">
+                  <span>Balance remaining</span>
+                  <strong>${peso(summary.remaining)}</strong>
+                </div>
+                ${summary.remaining > 0 ? `<button type="button" onclick="returnRemainingCash(this.dataset.client)" data-client="${esc(d.client)}" class="btn btn-soft ledger-deposit-return">Return Balance</button>` : ''}
               </div>
             </div>
           `;
@@ -639,13 +670,13 @@ function renderLedger() {
               .map(item => `${item.name} (${item.qty}x ${peso(item.price)})`)
               .join(', ');
             return `
-              <div class="ledger-utang-record">
-                <div>
-                  <span class="ledger-utang-date">${fmtDate(txn.date)}</span>
+              <div class="ledger-utang-record ${info.settled ? 'is-paid' : 'is-unpaid'}">
+                <div class="ledger-utang-info">
+                  <span class="ledger-utang-date">Date: ${fmtDate(txn.date)}</span>
                   <div class="ledger-utang-items">${esc(itemsStr)}</div>
                 </div>
                 <div class="ledger-utang-record-actions">
-                  <strong class="${info.settled ? 'c-emerald' : 'c-rose'}">${info.settled ? 'Paid' : `Rem: ${peso(info.remaining)}`}</strong>
+                  <strong class="ledger-record-balance ${info.settled ? 'is-paid' : 'is-unpaid'}">${info.settled ? `Paid in full · ${peso(txn.total)}` : `Still owed · ${peso(info.remaining)}`}</strong>
                   ${!info.settled ? `<button type="button" onclick="openPayModal('${txn.id}')" class="btn btn-emerald">Record Payment</button>` : ''}
                 </div>
               </div>
@@ -656,10 +687,13 @@ function renderLedger() {
             : `<label class="ledger-select-borrower"><input type="checkbox" data-borrower="${esc(borrower.key)}" onchange="toggleUtangBorrowerSelection(this.dataset.borrower, this.checked)" ${checked ? 'checked' : ''} /><strong>${esc(borrower.client)}</strong></label>`;
 
           return `
-            <section class="ledger-borrower-group">
+            <section class="ledger-borrower-group ${isPaid ? 'is-paid' : 'is-unpaid'}">
               <div class="ledger-borrower-heading">
-                ${borrowerName}
-                <strong class="ledger-borrower-total" style="color:${isPaid ? 'var(--emerald)' : 'var(--rose)'};">${isPaid ? `Paid: ${peso(borrower.paid)}` : `Outstanding: ${peso(borrower.remaining)}`}</strong>
+                <div class="ledger-borrower-identity">
+                  ${borrowerName}
+                  <span class="ledger-borrower-status ${isPaid ? 'is-paid' : 'is-unpaid'}">${isPaid ? 'PAID' : 'UNPAID'}</span>
+                </div>
+                <strong class="ledger-borrower-total ${isPaid ? 'is-paid' : 'is-unpaid'}">${isPaid ? `Total paid: ${peso(borrower.paid)}` : `Outstanding: ${peso(borrower.remaining)}`}</strong>
               </div>
               <div class="ledger-borrower-records">${records}</div>
             </section>

@@ -655,11 +655,31 @@ function goToThisWeek() {
 }
 
 function printWeeklySheet() {
+  toggleWeeklySheetFullscreen(false);
   document.body.classList.add('weekly-printing');
   window.addEventListener('afterprint', () => document.body.classList.remove('weekly-printing'), { once: true });
   window.print();
   window.setTimeout(() => document.body.classList.remove('weekly-printing'), 2000);
 }
+
+function toggleWeeklySheetFullscreen(forceOpen) {
+  const sheet = document.getElementById('weekly-sheet');
+  const button = document.getElementById('btn-weekly-fullscreen');
+  if (!sheet || !button) return;
+
+  const shouldOpen = typeof forceOpen === 'boolean'
+    ? forceOpen
+    : !sheet.classList.contains('weekly-sheet-fullscreen');
+  sheet.classList.toggle('weekly-sheet-fullscreen', shouldOpen);
+  document.body.classList.toggle('weekly-sheet-fullscreen-open', shouldOpen);
+  button.setAttribute('aria-expanded', String(shouldOpen));
+  button.textContent = shouldOpen ? 'Exit Full Screen' : 'View Full Screen';
+  if (shouldOpen) sheet.scrollTop = 0;
+}
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') toggleWeeklySheetFullscreen(false);
+});
 
 function renderWeeklySheet() {
   renderWeeklyCustomizationPanel();

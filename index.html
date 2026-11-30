@@ -248,10 +248,10 @@
 
     <!-- VIEW 1: POS & CALENDAR -->
     <div id="view-pos" style="display:flex; flex-direction:column; gap:1rem;">
-      <div class="main-grid">
-        <!-- Left: Saved Catalog (A-Z) + Client Deposit -->
-        <div class="span-7" style="display:flex; flex-direction:column; gap:1rem;">
-          <div class="card">
+      <div class="main-grid pos-main-grid">
+        <div class="pos-catalog-workspace">
+          <div class="pos-left-column span-7">
+            <div class="card">
             <div class="section-title">
               <span>Store Catalog (A–Z)</span>
               <span id="cat-count" style="font-size:0.75rem; color:var(--primary); font-weight:800;">0 items</span>
@@ -300,33 +300,32 @@
 
             <div id="catalog-list" class="catalog-grid"></div>
           </div>
+            <div id="desktop-deposit-slot">
+              <details class="card deposit-panel">
+                <summary class="section-title deposit-panel-summary">
+                  <span>Client Deposit (Advance Balance)</span>
+                </summary>
+                <p class="section-desc">Add advance cash for a client. It automatically deducts when that client's name is entered on the receipt.</p>
 
-          <!-- Add Client Deposit -->
-          <details class="card deposit-panel">
-            <summary class="section-title deposit-panel-summary">
-              <span>Client Deposit (Advance Balance)</span>
-            </summary>
-            <p class="section-desc">Add advance cash for a client. It automatically deducts when that client's name is entered on the receipt.</p>
+                <form onsubmit="addDeposit(event)" class="field-row" style="margin-bottom:0.35rem;">
+                  <div class="col-5">
+                    <label for="dep-name">Client Name</label>
+                    <input type="text" id="dep-name" list="client-datalist" required placeholder="e.g., Maria" class="input" />
+                  </div>
+                  <div class="col-4">
+                    <label for="dep-amount">Deposit Amount (₱)</label>
+                    <input type="number" id="dep-amount" step="0.01" min="0.01" required placeholder="0.00" class="input" />
+                  </div>
+                  <div class="col-3">
+                    <button type="submit" class="btn btn-sky w-full">+ Deposit</button>
+                  </div>
+                </form>
+                <div id="deposit-chips" class="chips"></div>
+              </details>
+            </div>
+          </div>
 
-            <form onsubmit="addDeposit(event)" class="field-row" style="margin-bottom:0.35rem;">
-              <div class="col-5">
-                <label for="dep-name">Client Name</label>
-                <input type="text" id="dep-name" list="client-datalist" required placeholder="e.g., Maria" class="input" />
-              </div>
-              <div class="col-4">
-                <label for="dep-amount">Deposit Amount (₱)</label>
-                <input type="number" id="dep-amount" step="0.01" min="0.01" required placeholder="0.00" class="input" />
-              </div>
-              <div class="col-3">
-                <button type="submit" class="btn btn-sky w-full">+ Deposit</button>
-              </div>
-            </form>
-            <div id="deposit-chips" class="chips"></div>
-          </details>
-        </div>
-
-        <!-- Right: Current Receipt / POS -->
-        <div class="card span-5 receipt-card">
+          <div class="card span-5 receipt-card">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
             <div>
               <h2 style="font-size:0.95rem; font-weight:800;">Current Receipt</h2>
@@ -335,14 +334,19 @@
             <button type="button" onclick="clearCart()" class="mini-btn">Clear</button>
           </div>
 
-          <div style="margin-bottom:0.65rem;">
-            <label for="in-client">Customer / Borrower Name</label>
-            <input type="text" id="in-client" list="client-datalist" oninput="renderCart()" placeholder="Enter name (optional for cash)" class="input" />
-            <datalist id="client-datalist"></datalist>
-            <details class="client-suggestions">
-              <summary>Show suggested names</summary>
-              <div id="client-chips" class="chips"></div>
-            </details>
+          <div id="desktop-client-details-slot">
+            <div id="pos-client-details" class="pos-client-details card">
+              <h2 class="pos-client-details-title">Customer / Client Details</h2>
+              <div class="pos-client-field">
+                <label for="in-client">Customer / Borrower Name</label>
+                <input type="text" id="in-client" list="client-datalist" oninput="renderCart()" placeholder="Enter name (optional for cash)" class="input" />
+                <datalist id="client-datalist"></datalist>
+                <details class="client-suggestions">
+                  <summary>Show suggested names</summary>
+                  <div id="client-chips" class="chips"></div>
+                </details>
+              </div>
+            </div>
           </div>
 
           <div id="deposit-banner" class="deposit-notice hidden">
@@ -373,7 +377,11 @@
           <button type="button" id="btn-save-txn" onclick="saveTransaction()" class="btn btn-emerald w-full" style="padding:0.7rem;">
             Save Cash Sale (₱0.00)
           </button>
+          </div>
         </div>
+
+        <div id="mobile-client-details-slot" class="mobile-client-details-slot"></div>
+        <div id="mobile-deposit-slot" class="mobile-deposit-slot"></div>
       </div>
 
       <!-- Bottom: Calendar + Purchased Items Summary (A-Z) + Day Activity -->
@@ -477,6 +485,7 @@
         <header class="weekly-sheet-header">
           <h1>PTM Store Weekly Inventory &amp; Sales Sheet</h1>
           <p id="weekly-week-range"></p>
+          <button type="button" id="btn-weekly-fullscreen" class="btn btn-soft weekly-sheet-fullscreen-btn" aria-controls="weekly-sheet" aria-expanded="false" onclick="toggleWeeklySheetFullscreen()">View Full Screen</button>
         </header>
         <div id="weekly-table-wrap" class="weekly-table-wrap"></div>
       </section>
