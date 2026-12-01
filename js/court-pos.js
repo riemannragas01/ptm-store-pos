@@ -5,7 +5,8 @@ const COURT_POS_DEFAULT_ITEMS = [
   { id: 'drillhub', name: 'Walk In Drill Hub' },
   { id: 'walkin', name: 'Walk In Open Play' },
   { id: 'rental', name: 'Paddle Rental' },
-  { id: 'ptmPickleball', name: 'PTM Pickleball' }
+  { id: 'ptmPickleball', name: 'PTM Pickleball' },
+  { id: 'walkinCourtExclusive', name: 'Walk In Court Exclusive' }
 ];
 
 const COURT_POS_PICKLEBALL_ITEM_ID = 'ptmPickleball';

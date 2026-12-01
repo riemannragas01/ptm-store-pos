@@ -6,6 +6,7 @@ const BREAKDOWN_PICKLEBALL_CARDS = {
     normalizeBreakdownName(name).includes('openplay'),
   drillhub: name => normalizeBreakdownName(name).includes('drillhub'),
   walkin: name => normalizeBreakdownName(name).includes('walkinopenplay'),
+  courtExclusive: name => normalizeBreakdownName(name).includes('walkincourtexclusive'),
   rental: name => normalizeBreakdownName(name).includes('paddlerental'),
   ptm: name => {
     const key = normalizeBreakdownName(name);
