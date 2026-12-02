@@ -111,6 +111,7 @@
           ? sum + (Number(payment.amount) || 0)
           : sum;
       }, 0);
+      const totalUtangPaid = money(paymentsFromEarlierUtangs);
 
       dayTxns.forEach(t => {
         (t.items || []).forEach(it => {
@@ -146,8 +147,11 @@
       if (rows.length === 0) {
         wrap.innerHTML = `
           <p style="font-size:0.72rem; color:var(--text-muted); padding:0.5rem 0;">No purchased items on this date.</p>
-          ${paymentsFromEarlierUtangs > 0
-            ? `<div class="sum-total-bar" style="background:var(--emerald-soft); color:var(--emerald);"><span>Total Money</span><span>${peso(paymentsFromEarlierUtangs)}</span></div>`
+          ${totalUtangPaid > 0
+            ? `<div class="sum-total-bar" style="background:var(--emerald-soft); color:var(--emerald);"><span>Previous Utang Paid</span><span>${peso(totalUtangPaid)}</span></div>`
+            : ''}
+          ${totalUtangPaid > 0
+            ? `<div class="sum-total-bar" style="background:var(--emerald-soft); color:var(--emerald);"><span>Total Money</span><span>${peso(totalUtangPaid)}</span></div>`
             : ''}
         `;
         return;
@@ -188,6 +192,12 @@
           <span>Utang</span>
           <span>-${peso(dayUtang)}</span>
         </div>
+        ${totalUtangPaid > 0 ? `
+        <div class="sum-total-bar" style="background:var(--emerald-soft); color:var(--emerald);">
+          <span>Previous Utang Paid</span>
+          <span>${peso(totalUtangPaid)}</span>
+        </div>
+        ` : ''}
         <div class="sum-total-bar" style="background:var(--emerald-soft); color:var(--emerald);">
           <span>Total Money</span>
           <span>${peso(totalMoney)}</span>
@@ -206,7 +216,7 @@
       const dayReturns = state.depositReturns.filter(r => r.date === selectedDate);
 
       renderPurchasedItemsSummary(dayTxns);
-      renderUtangBorrowersSummary(dayTxns);
+      renderUtangBorrowersSummary(dayTxns, dayPays);
       renderDepositorSummary(dayTxns);
 
       if (dayTxns.length === 0 && dayPays.length === 0 && dayDeps.length === 0 && dayReturns.length === 0) {
@@ -247,7 +257,11 @@
       dayPays.forEach(p => {
         const txn = state.txns.find(t => t.id === p.txnId);
         const statusAsOfDate = txn ? getUtangInfoAsOf(txn, selectedDate) : null;
-        const paymentLabel = statusAsOfDate && statusAsOfDate.settled ? 'UTANG PAID' : 'UTANG PAYMENT';
+        const paymentLabel = txn && txn.date !== selectedDate
+          ? 'PREVIOUS UTANG PAID'
+          : statusAsOfDate && statusAsOfDate.settled
+            ? 'SETTLED'
+            : 'UTANG PAYMENT';
         const paymentDetail = txn
           ? `For ${fmtShort(txn.date)} utang · ${statusAsOfDate.settled ? `Paid on ${fmtDate(selectedDate)}` : `Remaining ${peso(statusAsOfDate.remaining)}`}`
           : `For ${fmtShort(p.origDate)} utang`;
@@ -317,67 +331,98 @@
       list.innerHTML = html;
     }
 
-    function renderUtangBorrowersSummary(dayTxns) {
+    function renderUtangBorrowersSummary(dayTxns, dayPays) {
       const wrap = document.getElementById('utang-borrowers-summary');
       const borrowers = dayTxns.filter(t => t.type === 'Utang');
-      if (borrowers.length === 0) {
-        wrap.innerHTML = `<p style="font-size:0.72rem; color:var(--text-muted);">No Utang borrowers on this date.</p>`;
-        return;
-      }
-
+      const unpaid = [];
+      const settled = [];
+      const utangPaid = [];
       const byClient = {};
       borrowers.forEach(t => {
         const key = String(t.client || '').trim().toLowerCase();
-        if (!byClient[key]) byClient[key] = { client: t.client, amount: 0, paid: 0, remaining: 0, items: [], paidLaterDates: new Set() };
-        const info = getUtangInfo(t);
+        if (!byClient[key]) byClient[key] = { client: t.client, amount: 0, paid: 0, remaining: 0, items: [] };
+        const originInfo = getUtangInfoOnOriginDate(t);
         byClient[key].amount = money(byClient[key].amount + (Number(t.total) || 0));
-        byClient[key].paid = money(byClient[key].paid + info.paid);
-        byClient[key].remaining = money(byClient[key].remaining + info.remaining);
-        const settledDate = getUtangSettledDate(t);
-        if (settledDate && settledDate !== t.date) byClient[key].paidLaterDates.add(settledDate);
+        byClient[key].paid = money(byClient[key].paid + originInfo.paid);
+        byClient[key].remaining = money(byClient[key].remaining + originInfo.remaining);
         byClient[key].items.push(...(t.items || []));
       });
 
       const renderBorrower = borrower => {
-        const status = borrower.remaining <= 0.009
-          ? { label: 'PAID', className: 'tag-paid', cardClass: 'daily-summary-utang-card-paid' }
-          : borrower.paid > 0
-            ? { label: 'PARTIALLY PAID', className: 'tag-dep', cardClass: 'daily-summary-utang-card-partial' }
-            : { label: 'UNPAID', className: 'tag-utang', cardClass: 'daily-summary-utang-card-unpaid' };
         const items = groupItemsByName(borrower.items)
           .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
           .map(i => `${esc(i.name)} (${i.qty}x ${peso(i.price)})`)
           .join(', ');
-        const paidLaterDates = Array.from(borrower.paidLaterDates).sort();
         return `
-          <div class="daily-summary-record daily-summary-utang-card ${status.cardClass}">
+          <div class="daily-summary-record daily-summary-utang-card ${borrower.cardClass}">
             <div class="daily-summary-record-heading">
               <strong>${esc(borrower.client)}</strong>
               <strong class="c-amber">${peso(borrower.amount)}</strong>
             </div>
             <div style="color:var(--text-muted); margin-top:0.15rem;">${items || 'No item details'}</div>
             <div class="summary-status-row">
-              <span class="tag ${status.className}">${status.label}</span>
+              <span class="tag ${borrower.className}">${borrower.label}</span>
               <span class="summary-status-detail">Paid ${peso(borrower.paid)} · Remaining ${peso(borrower.remaining)}</span>
             </div>
-            ${paidLaterDates.length ? `<div class="summary-status-row">${paidLaterDates.map(date => `<span class="tag tag-paid">Paid on ${fmtDate(date)}</span>`).join('')}</div>` : ''}
           </div>
         `;
       };
-      const allBorrowers = Object.values(byClient).sort((a, b) =>
+
+      Object.values(byClient).forEach(borrower => {
+        if (borrower.remaining <= 0.009) {
+          settled.push({
+            ...borrower,
+            label: 'SETTLED',
+            className: 'tag-paid',
+            cardClass: 'daily-summary-utang-card-paid'
+          });
+        } else {
+          unpaid.push({
+            ...borrower,
+            label: 'UNPAID',
+            className: 'tag-utang',
+            cardClass: 'daily-summary-utang-card-unpaid'
+          });
+        }
+      });
+
+      const utangPaidByClient = {};
+      (dayPays || []).forEach(payment => {
+        const txn = state.txns.find(t => t.id === payment.txnId);
+        if (!txn || txn.type !== 'Utang' || txn.date === selectedDate) return;
+        const key = String(txn.client || payment.client || '').trim().toLowerCase();
+        if (!utangPaidByClient[key]) {
+          utangPaidByClient[key] = {
+            client: txn.client || payment.client || 'Borrower',
+            amount: 0,
+            paid: 0,
+            remaining: 0,
+            items: [],
+            label: 'UTANG PAID',
+            className: 'tag-dep',
+            cardClass: 'daily-summary-utang-card-partial'
+          };
+        }
+        const paidAmount = money(Number(payment.amount) || 0);
+        utangPaidByClient[key].amount = money(utangPaidByClient[key].amount + paidAmount);
+        utangPaidByClient[key].paid = money(utangPaidByClient[key].paid + paidAmount);
+        utangPaidByClient[key].items.push(...(txn.items || []));
+      });
+      Object.values(utangPaidByClient).forEach(borrower => utangPaid.push(borrower));
+
+      const sortBorrowers = borrowers => borrowers.sort((a, b) =>
         a.client.localeCompare(b.client, undefined, { sensitivity: 'base' })
       );
-      const paidBorrowers = allBorrowers.filter(borrower => borrower.remaining <= 0.009);
-      const unpaidBorrowers = allBorrowers.filter(borrower => borrower.remaining > 0.009);
       const renderGroup = (title, group, color, groupClass) => `
         <section class="daily-utang-group ${groupClass}" style="margin-top:0.4rem;">
           <h4 style="font-size:0.72rem; font-weight:800; color:${color}; margin-bottom:0.2rem;">${title}</h4>
-          ${group.length ? group.map(renderBorrower).join('') : `<p style="font-size:0.7rem; color:var(--text-muted); padding:0.25rem 0;">No ${title.toLowerCase()}.</p>`}
+          ${group.length ? sortBorrowers(group).map(renderBorrower).join('') : `<p style="font-size:0.7rem; color:var(--text-muted); padding:0.25rem 0;">No ${title.toLowerCase()}.</p>`}
         </section>
       `;
       wrap.innerHTML =
-        renderGroup('Paid', paidBorrowers, 'var(--emerald)', 'daily-utang-group-paid') +
-        renderGroup('Unpaid', unpaidBorrowers, 'var(--rose)', 'daily-utang-group-unpaid');
+        renderGroup('Previous Utang Paid', utangPaid, 'var(--sky)', 'daily-utang-group-utang-paid') +
+        renderGroup('Unpaid', unpaid, 'var(--rose)', 'daily-utang-group-unpaid') +
+        renderGroup('Settled', settled, 'var(--emerald)', 'daily-utang-group-paid');
     }
 
     function renderDepositorSummary(dayTxns) {

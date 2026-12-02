@@ -2660,9 +2660,13 @@
 
     .breakdown-selection-options {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
       gap: 0.8rem;
       margin-top: 0.8rem;
+      padding: 0.8rem;
+      border: 1px solid var(--border);
+      border-radius: 0.8rem;
+      background: var(--card);
     }
 
     .breakdown-choice-group {
@@ -2675,22 +2679,94 @@
 
     .breakdown-choice-group h3 {
       flex-basis: 100%;
-      font-size: 0.72rem;
+      margin-bottom: 0.15rem;
+      font-size: 0.78rem;
       font-weight: 800;
+    }
+
+    .breakdown-selection-toolbar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding-bottom: 0.65rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .breakdown-item-search {
+      display: flex;
+      flex: 1 1 18rem;
+      flex-direction: column;
+      gap: 0.25rem;
+      max-width: 24rem;
+      color: var(--text-muted);
+      font-size: 0.68rem;
+      font-weight: 800;
+    }
+
+    .breakdown-item-search input {
+      width: 100%;
+      min-height: 2.5rem;
+      padding: 0.55rem 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: 0.65rem;
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+    }
+
+    .breakdown-selection-count {
+      flex: 0 0 auto;
+      padding: 0.35rem 0.55rem;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.68rem;
+      font-weight: 800;
+    }
+
+    .breakdown-category-options,
+    .breakdown-item-options {
+      display: grid;
+      width: 100%;
+      gap: 0.45rem;
+    }
+
+    .breakdown-category-options {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .breakdown-item-options {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
     }
 
     .breakdown-choice {
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
-      min-height: 2rem;
+      min-width: 0;
+      min-height: 2.35rem;
       max-width: 100%;
-      padding: 0.35rem 0.5rem;
+      padding: 0.45rem 0.55rem;
       border: 1px solid var(--border);
       border-radius: 0.6rem;
       background: var(--bg);
       font-size: 0.7rem;
       overflow-wrap: anywhere;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+    }
+
+    .breakdown-choice:has(input:checked) {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .breakdown-choice:active {
+      transform: scale(0.985);
     }
 
     .breakdown-choice input {
@@ -2952,6 +3028,33 @@
 
       .breakdown-selection-actions .btn {
         flex: 1 1 0;
+      }
+
+      .breakdown-selection-options {
+        gap: 0.65rem;
+        padding: 0.65rem;
+      }
+
+      .breakdown-selection-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .breakdown-item-search {
+        max-width: none;
+      }
+
+      .breakdown-selection-count {
+        align-self: flex-start;
+      }
+
+      .breakdown-category-options,
+      .breakdown-item-options {
+        grid-template-columns: 1fr;
+      }
+
+      .breakdown-choice {
+        width: 100%;
       }
     }
 

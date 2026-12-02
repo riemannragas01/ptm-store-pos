@@ -229,6 +229,8 @@ function getSelectedBreakdownMetrics(sales, collected, basis) {
 function renderBreakdownSelectionOptions(sales, collected) {
   const wrap = document.getElementById('breakdown-selection-options');
   if (!wrap) return;
+  const existingSearch = document.getElementById('breakdown-item-search');
+  const searchValue = existingSearch ? existingSearch.value : '';
   const selected = new Set(
     Array.from(wrap.querySelectorAll('input:checked'))
       .map(input => `${input.dataset.breakdownKind}:${input.dataset.breakdownValue}`)
@@ -266,9 +268,55 @@ function renderBreakdownSelectionOptions(sales, collected) {
     }).join('');
 
   wrap.innerHTML = `
-    <div class="breakdown-choice-group"><h3>Categories</h3>${categoryOptions}</div>
-    <div class="breakdown-choice-group"><h3>Individual Items</h3>${itemOptions || '<p class="breakdown-empty">No items found for this period.</p>'}</div>
+    <div class="breakdown-selection-toolbar">
+      <label class="breakdown-item-search" for="breakdown-item-search">
+        <span>Search individual items</span>
+        <input id="breakdown-item-search" type="search" value="${esc(searchValue)}" placeholder="Type an item name..." oninput="filterBreakdownChoices(this.value)" />
+      </label>
+      <span id="breakdown-selection-count" class="breakdown-selection-count"></span>
+    </div>
+    <div class="breakdown-choice-group breakdown-category-group">
+      <h3>Categories</h3>
+      <div class="breakdown-category-options">${categoryOptions}</div>
+    </div>
+    <div class="breakdown-choice-group breakdown-item-group">
+      <h3>Individual Items</h3>
+      <div class="breakdown-item-options">${itemOptions || '<p class="breakdown-empty">No items found for this period.</p>'}</div>
+    </div>
   `;
+  updateBreakdownSelectionCount();
+  if (searchValue) filterBreakdownChoices(searchValue);
+}
+
+function updateBreakdownSelectionCount() {
+  const count = document.querySelectorAll('#breakdown-selection-options input[type="checkbox"]:checked').length;
+  const countLabel = document.getElementById('breakdown-selection-count');
+  if (countLabel) countLabel.textContent = `${count} selected`;
+}
+
+function filterBreakdownChoices(searchText) {
+  const query = String(searchText || '').trim().toLowerCase();
+  const choices = document.querySelectorAll('#breakdown-selection-options .breakdown-item-options .breakdown-choice');
+  let visible = 0;
+  choices.forEach(choice => {
+    const matches = !query || choice.textContent.toLowerCase().includes(query);
+    choice.hidden = !matches;
+    if (matches) visible++;
+  });
+  const itemGroup = document.querySelector('#breakdown-selection-options .breakdown-item-options');
+  let empty = itemGroup && itemGroup.querySelector('.breakdown-search-empty');
+  if (visible === 0 && choices.length > 0) {
+    if (!empty) {
+      empty = document.createElement('p');
+      empty.className = 'breakdown-empty breakdown-search-empty';
+      empty.textContent = 'No matching items.';
+      itemGroup.appendChild(empty);
+    }
+    empty.hidden = false;
+  } else if (empty) {
+    empty.hidden = true;
+  }
+  updateBreakdownSelectionCount();
 }
 
 function setBreakdownSelection(checked) {
