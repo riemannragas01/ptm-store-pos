@@ -603,7 +603,7 @@
             <span>Month</span>
             <input id="breakdown-month" type="month" class="input" onchange="renderBreakdown()" />
           </label>
-          <label>
+          <label id="breakdown-basis-field">
             <span>Payment basis</span>
             <select id="breakdown-basis" class="input" onchange="renderBreakdown()">
               <option value="sales">Total Sales (Cash + Utang)</option>
@@ -670,7 +670,7 @@
           </div>
         </div>
         <div id="breakdown-selection-options" class="breakdown-selection-options"></div>
-        <p id="breakdown-calculator-basis-note" class="breakdown-period-label"></p>
+        <p id="breakdown-calculator-basis-note" class="breakdown-period-label breakdown-calculator-basis-note"></p>
         <div id="breakdown-calculator-results" class="breakdown-calculator-results"></div>
       </section>
     </div>

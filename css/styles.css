@@ -3159,19 +3159,90 @@
       }
 
       .breakdown-filter-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.35rem;
+        margin-top: 0.45rem;
       }
 
       .breakdown-controls {
         top: env(safe-area-inset-top, 0px);
+        padding: 0.55rem 0.65rem;
+      }
+
+      .breakdown-calculator-basis-note {
+        margin-top: 0.3rem;
+        font-size: 0.62rem;
+        line-height: 1.2;
+      }
+
+      .breakdown-calculator-results {
+        gap: 0.35rem;
+        margin-top: 0.5rem;
+        padding: 0.4rem;
+        bottom: env(safe-area-inset-bottom, 0px);
+      }
+
+      .breakdown-calculator-results > div {
+        min-height: 0;
+        gap: 0.1rem;
+        padding: 0.4rem;
+      }
+
+      .breakdown-calculator-results span {
+        font-size: 0.58rem;
+        line-height: 1.15;
+      }
+
+      .breakdown-calculator-results strong {
+        font-size: 0.82rem;
+        line-height: 1.15;
+      }
+
+      .breakdown-heading h2 {
+        font-size: 0.88rem;
+        line-height: 1.2;
+      }
+
+      .breakdown-heading p {
+        display: none;
+      }
+
+      .breakdown-filter-grid label {
+        gap: 0.15rem;
+        font-size: 0.62rem;
+      }
+
+      .breakdown-filter-grid .input {
+        min-width: 0;
+        padding: 0.38rem 0.45rem;
+        font-size: 0.72rem;
+      }
+
+      #breakdown-basis-field {
+        grid-column: 1 / -1;
+      }
+
+      .breakdown-period-label {
+        margin-top: 0.35rem;
+        font-size: 0.65rem;
+        line-height: 1.25;
       }
 
       .breakdown-custom-days {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.35rem;
       }
 
       .breakdown-custom-days > .btn {
-        width: 100%;
+        width: auto;
+        padding: 0.4rem 0.55rem;
+        font-size: 0.7rem;
+      }
+
+      .breakdown-custom-day-list {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 0.15rem;
       }
 
       .breakdown-store-total-card {
