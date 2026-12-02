@@ -246,43 +246,45 @@ function renderBreakdownSelectionOptions(sales, collected) {
   sales.forEach(metric => itemNames.set(normalizeBreakdownName(metric.name), metric.name));
   collected.forEach(metric => itemNames.set(normalizeBreakdownName(metric.name), metric.name));
 
-  const categoryOptions = BREAKDOWN_CATEGORIES.map(category => {
-    const key = `category:${category}`;
-    return `<label class="breakdown-choice">
-      <input type="checkbox" data-breakdown-kind="category" data-breakdown-value="${esc(category)}"${selected.has(key) ? ' checked' : ''} onchange="renderBreakdown()" />
-      <span>${esc(category)}</span>
-    </label>`;
-  }).join('');
-  const itemOptions = Array.from(itemNames.values())
+  const itemsByCategory = new Map(BREAKDOWN_CATEGORIES.map(category => [category, []]));
+  Array.from(itemNames.values())
     .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
-    .map(name => {
-      const key = `item:${name}`;
+    .forEach(name => {
       const isCourtItem = state.courtPosItems.some(item =>
         normalizeBreakdownName(item.name) === normalizeBreakdownName(name)
       );
       const category = isCourtItem ? 'Court / Pickleball' : getBreakdownItemInfo({ name }).category;
+      if (!itemsByCategory.has(category)) itemsByCategory.set(category, []);
+      itemsByCategory.get(category).push(name);
+    });
+  const categorySections = Array.from(itemsByCategory.entries()).map(([category, names]) => {
+    const categoryKey = `category:${category}`;
+    const itemOptions = names.map(name => {
+      const itemKey = `item:${name}`;
       return `<label class="breakdown-choice">
-        <input type="checkbox" data-breakdown-kind="item" data-breakdown-value="${esc(name)}"${selected.has(key) ? ' checked' : ''} onchange="renderBreakdown()" />
-        <span>${esc(name)}</span><small>${esc(category)}</small>
+        <input type="checkbox" data-breakdown-kind="item" data-breakdown-value="${esc(name)}"${selected.has(itemKey) ? ' checked' : ''} onchange="renderBreakdown()" />
+        <span>${esc(name)}</span>
       </label>`;
     }).join('');
+    return `<section class="breakdown-category-section">
+      <label class="breakdown-category-choice">
+        <input type="checkbox" data-breakdown-kind="category" data-breakdown-value="${esc(category)}"${selected.has(categoryKey) ? ' checked' : ''} onchange="renderBreakdown()" />
+        <span>${esc(category)}</span>
+        <small>${names.length} item${names.length === 1 ? '' : 's'}</small>
+      </label>
+      <div class="breakdown-item-options">${itemOptions || '<p class="breakdown-empty">No items found for this category.</p>'}</div>
+    </section>`;
+  }).join('');
 
   wrap.innerHTML = `
     <div class="breakdown-selection-toolbar">
       <label class="breakdown-item-search" for="breakdown-item-search">
-        <span>Search individual items</span>
+        <span>Search items</span>
         <input id="breakdown-item-search" type="search" value="${esc(searchValue)}" placeholder="Type an item name..." oninput="filterBreakdownChoices(this.value)" />
       </label>
       <span id="breakdown-selection-count" class="breakdown-selection-count"></span>
     </div>
-    <div class="breakdown-choice-group breakdown-category-group">
-      <h3>Categories</h3>
-      <div class="breakdown-category-options">${categoryOptions}</div>
-    </div>
-    <div class="breakdown-choice-group breakdown-item-group">
-      <h3>Individual Items</h3>
-      <div class="breakdown-item-options">${itemOptions || '<p class="breakdown-empty">No items found for this period.</p>'}</div>
-    </div>
+    <div class="breakdown-category-sections">${categorySections}</div>
   `;
   updateBreakdownSelectionCount();
   if (searchValue) filterBreakdownChoices(searchValue);
@@ -296,26 +298,28 @@ function updateBreakdownSelectionCount() {
 
 function filterBreakdownChoices(searchText) {
   const query = String(searchText || '').trim().toLowerCase();
-  const choices = document.querySelectorAll('#breakdown-selection-options .breakdown-item-options .breakdown-choice');
-  let visible = 0;
-  choices.forEach(choice => {
-    const matches = !query || choice.textContent.toLowerCase().includes(query);
-    choice.hidden = !matches;
-    if (matches) visible++;
+  const sections = document.querySelectorAll('#breakdown-selection-options .breakdown-category-section');
+  let visibleItems = 0;
+  sections.forEach(section => {
+    const choices = section.querySelectorAll('.breakdown-item-options .breakdown-choice');
+    let sectionVisible = 0;
+    choices.forEach(choice => {
+      const matches = !query || choice.textContent.toLowerCase().includes(query);
+      choice.style.display = matches ? '' : 'none';
+      if (matches) sectionVisible++;
+    });
+    section.style.display = query && sectionVisible === 0 ? 'none' : '';
+    visibleItems += sectionVisible;
   });
-  const itemGroup = document.querySelector('#breakdown-selection-options .breakdown-item-options');
-  let empty = itemGroup && itemGroup.querySelector('.breakdown-search-empty');
-  if (visible === 0 && choices.length > 0) {
-    if (!empty) {
-      empty = document.createElement('p');
-      empty.className = 'breakdown-empty breakdown-search-empty';
-      empty.textContent = 'No matching items.';
-      itemGroup.appendChild(empty);
-    }
-    empty.hidden = false;
-  } else if (empty) {
-    empty.hidden = true;
+  const sectionList = document.querySelector('#breakdown-selection-options .breakdown-category-sections');
+  let empty = sectionList && sectionList.querySelector('.breakdown-search-empty');
+  if (!empty && sectionList) {
+    empty = document.createElement('p');
+    empty.className = 'breakdown-empty breakdown-search-empty';
+    empty.textContent = 'No matching items.';
+    sectionList.appendChild(empty);
   }
+  if (empty) empty.style.display = query && visibleItems === 0 ? '' : 'none';
   updateBreakdownSelectionCount();
 }
 
