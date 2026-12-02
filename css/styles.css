@@ -3066,16 +3066,19 @@
       }
 
       .breakdown-selection-options {
-        gap: 0.65rem;
-        padding: 0.65rem;
+        gap: 0.4rem;
+        padding: 0.55rem;
       }
 
       .breakdown-selection-toolbar {
         align-items: stretch;
         flex-direction: column;
+        gap: 0.35rem;
+        padding-bottom: 0.4rem;
       }
 
       .breakdown-item-search {
+        flex: 0 1 auto;
         max-width: none;
       }
 
