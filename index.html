@@ -592,6 +592,7 @@
               <option value="daily">Daily</option>
               <option value="weekly">Weekly</option>
               <option value="monthly">Monthly</option>
+              <option value="custom">Custom Days</option>
             </select>
           </label>
           <label id="breakdown-date-field">
@@ -609,6 +610,15 @@
               <option value="collected">Cash Collected Only</option>
             </select>
           </label>
+        </div>
+        <div id="breakdown-custom-days" class="breakdown-custom-days" hidden>
+          <label>
+            <span>Add a day</span>
+            <input id="breakdown-custom-date" type="date" class="input" />
+          </label>
+          <button type="button" class="btn btn-soft" onclick="addCustomBreakdownDay()">Add Day</button>
+          <div id="breakdown-custom-day-list" class="breakdown-custom-day-list" aria-live="polite"></div>
+          <p id="breakdown-custom-day-message" class="breakdown-custom-day-message" role="status"></p>
         </div>
         <p id="breakdown-period-label" class="breakdown-period-label"></p>
       </section>
@@ -641,6 +651,7 @@
 
       <section class="breakdown-category-grid" aria-label="Store category breakdown">
         <p class="breakdown-status-note">Paid and unpaid amounts show the current payment status of sales originating in the selected timeframe.</p>
+        <article class="card breakdown-category-card breakdown-store-total-card" data-breakdown-store-total></article>
         <article class="card breakdown-category-card" data-breakdown-category="Food"></article>
         <article class="card breakdown-category-card" data-breakdown-category="Drinks"></article>
         <article class="card breakdown-category-card" data-breakdown-category="Ice Cream"></article>

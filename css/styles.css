@@ -2510,6 +2510,14 @@
       min-width: 0;
     }
 
+    .breakdown-controls {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--surface);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+    }
+
     .breakdown-heading h2,
     .breakdown-calculator-heading h2 {
       font-size: 1rem;
@@ -2541,6 +2549,76 @@
 
     .breakdown-filter-grid [hidden] {
       display: none !important;
+    }
+
+    .breakdown-custom-days {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      gap: 0.6rem;
+      margin-top: 0.75rem;
+    }
+
+    .breakdown-custom-days[hidden] {
+      display: none !important;
+    }
+
+    .breakdown-custom-days > label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+
+    .breakdown-custom-days > .btn {
+      min-height: 2.75rem;
+    }
+
+    .breakdown-custom-day-list {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      min-width: 0;
+    }
+
+    .breakdown-custom-day {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.3rem 0.45rem 0.3rem 0.65rem;
+      border: 1px solid var(--primary);
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+
+    .breakdown-custom-day button {
+      display: inline-grid;
+      width: 1.35rem;
+      height: 1.35rem;
+      place-items: center;
+      border: 0;
+      border-radius: 50%;
+      background: var(--surface);
+      color: var(--primary);
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .breakdown-custom-day-empty,
+    .breakdown-custom-day-message {
+      color: var(--text-muted);
+      font-size: 0.7rem;
+    }
+
+    .breakdown-custom-day-message {
+      grid-column: 1 / -1;
+      color: var(--rose);
+      margin: 0;
     }
 
     .breakdown-period-label {
@@ -2608,6 +2686,28 @@
       gap: 0.3rem;
       min-width: 0;
       border-left: 4px solid var(--sky);
+    }
+
+    .breakdown-store-total-card {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+      align-items: center;
+      gap: 0.75rem;
+      border-left-color: var(--emerald);
+      background: var(--emerald-soft);
+    }
+
+    .breakdown-store-total-heading {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      min-width: 0;
+    }
+
+    .breakdown-store-total-heading .breakdown-category-total {
+      color: var(--emerald);
+      font-size: 1.2rem;
     }
 
     .breakdown-category-card h3 {
@@ -2823,7 +2923,15 @@
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 0.55rem;
+      position: sticky;
+      bottom: 0;
+      z-index: 5;
       margin-top: 0.9rem;
+      padding: 0.65rem;
+      border: 1px solid var(--border);
+      border-radius: 0.85rem;
+      background: var(--surface);
+      box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.12);
     }
 
     .breakdown-calculator-results > div {
@@ -2904,6 +3012,7 @@
 
       .breakdown-calculator-results {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        bottom: env(safe-area-inset-bottom, 0px);
       }
     }
 
@@ -3051,6 +3160,23 @@
 
       .breakdown-filter-grid {
         grid-template-columns: 1fr;
+      }
+
+      .breakdown-controls {
+        top: env(safe-area-inset-top, 0px);
+      }
+
+      .breakdown-custom-days {
+        grid-template-columns: 1fr;
+      }
+
+      .breakdown-custom-days > .btn {
+        width: 100%;
+      }
+
+      .breakdown-store-total-card {
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
       }
 
       .breakdown-calculator-heading {

@@ -63,7 +63,7 @@ function getUtangInfo(txn) {
         views[name].classList.toggle('hidden', name !== selectedView);
         buttons[name].classList.toggle('active', name === selectedView);
       });
-      document.querySelector('.stats-grid').classList.toggle('hidden', selectedView === 'court-pos');
+      document.querySelector('.stats-grid').classList.toggle('hidden', selectedView !== 'pos');
 
       if (selectedView === 'court-pos') renderCourtPOS();
       if (selectedView === 'ledger') renderLedger();

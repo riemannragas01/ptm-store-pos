@@ -15,6 +15,7 @@ const BREAKDOWN_PICKLEBALL_CARDS = {
 };
 
 let breakdownInitialized = false;
+const breakdownCustomDates = new Set();
 
 function normalizeBreakdownName(name) {
   return String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -22,6 +23,12 @@ function normalizeBreakdownName(name) {
 
 function getBreakdownRange() {
   const timeframe = document.getElementById('breakdown-timeframe').value;
+  if (timeframe === 'custom') {
+    const dates = Array.from(breakdownCustomDates).sort();
+    return dates.length
+      ? { dates, label: dates.map(fmtDate).join(', ') }
+      : null;
+  }
   if (timeframe === 'monthly') {
     const month = document.getElementById('breakdown-month').value;
     if (!/^\d{4}-\d{2}$/.test(month)) return null;
@@ -38,8 +45,9 @@ function getBreakdownRange() {
   const selected = document.getElementById('breakdown-date').value;
   if (!isDateKey(selected)) return null;
   if (timeframe === 'weekly') {
-    const dates = getWeeklyDates(getWeeklyMonday(selected));
+    const dates = getWeeklyDates(selected);
     return {
+      dates,
       start: dates[0],
       end: dates[6],
       label: `${fmtDate(dates[0])} – ${fmtDate(dates[6])}`
@@ -104,7 +112,10 @@ function allocateBreakdownAmount(txn, amount, callback) {
 function getBreakdownMetrics(range) {
   const sales = createBreakdownMap();
   const collected = createBreakdownMap();
-  const inRange = date => date >= range.start && date <= range.end;
+  const selectedDates = range.dates ? new Set(range.dates) : null;
+  const inRange = date => selectedDates
+    ? selectedDates.has(date)
+    : date >= range.start && date <= range.end;
   const paymentsByTxn = new Map();
   const transactionsById = new Map(state.txns.map(txn => [txn.id, txn]));
   state.payments.forEach(payment => {
@@ -332,11 +343,49 @@ function setBreakdownSelection(checked) {
 function updateBreakdownTimeframe() {
   const timeframe = document.getElementById('breakdown-timeframe').value;
   const isMonthly = timeframe === 'monthly';
-  document.getElementById('breakdown-date-field').hidden = isMonthly;
+  const isCustom = timeframe === 'custom';
+  document.getElementById('breakdown-date-field').hidden = isMonthly || isCustom;
   document.getElementById('breakdown-month-field').hidden = !isMonthly;
+  document.getElementById('breakdown-custom-days').hidden = !isCustom;
   document.getElementById('breakdown-date-label').textContent =
-    timeframe === 'weekly' ? 'Choose any day in the week' : 'Date';
+    timeframe === 'weekly' ? 'Start date · 7 days' : 'Date';
   renderBreakdown();
+}
+
+function addCustomBreakdownDay() {
+  const dateInput = document.getElementById('breakdown-custom-date');
+  const message = document.getElementById('breakdown-custom-day-message');
+  const date = dateInput.value;
+  if (!isDateKey(date)) {
+    message.textContent = 'Choose a date before adding it.';
+    dateInput.focus();
+    return;
+  }
+  breakdownCustomDates.add(date);
+  message.textContent = '';
+  dateInput.value = '';
+  renderCustomBreakdownDays();
+  renderBreakdown();
+}
+
+function removeCustomBreakdownDay(date) {
+  breakdownCustomDates.delete(date);
+  renderCustomBreakdownDays();
+  renderBreakdown();
+}
+
+function renderCustomBreakdownDays() {
+  const list = document.getElementById('breakdown-custom-day-list');
+  if (!list) return;
+  const dates = Array.from(breakdownCustomDates).sort();
+  list.innerHTML = dates.length
+    ? dates.map(date => `
+      <span class="breakdown-custom-day">
+        <span>${esc(fmtDate(date))}</span>
+        <button type="button" aria-label="Remove ${esc(fmtDate(date))}" onclick="removeCustomBreakdownDay('${date}')">×</button>
+      </span>
+    `).join('')
+    : '<span class="breakdown-custom-day-empty">No days selected yet.</span>';
 }
 
 function renderBreakdown() {
@@ -347,7 +396,9 @@ function renderBreakdown() {
   const range = getBreakdownRange();
   const label = document.getElementById('breakdown-period-label');
   if (!range) {
-    renderBreakdownEmpty('Choose a valid date range to view sales.');
+    renderBreakdownEmpty(document.getElementById('breakdown-timeframe').value === 'custom'
+      ? 'Add one or more days to view sales.'
+      : 'Choose a valid date range to view sales.');
     return;
   }
   label.textContent = `${range.label} · ${document.getElementById('breakdown-basis').value === 'collected'
@@ -407,6 +458,25 @@ function renderBreakdown() {
   document.getElementById('breakdown-pickleball-total').textContent = peso(pickleballTotal);
   document.getElementById('breakdown-pickleball-qty').textContent = `${pickleballUnits} items sold`;
 
+  const storeCategories = BREAKDOWN_CATEGORIES.filter(category => category !== 'Court / Pickleball');
+  const storeSales = Array.from(sales.values())
+    .filter(metric => storeCategories.includes(metric.category));
+  const storeTotal = money(storeCategories.reduce((sum, category) =>
+    sum + totalByCategory(category)
+  , 0));
+  const storeItemsSold = storeSales.reduce((sum, metric) => sum + metric.qty, 0);
+  const storePaid = money(storeSales.reduce((sum, metric) => sum + metric.paid, 0));
+  const storeUnpaid = money(storeSales.reduce((sum, metric) => sum + metric.unpaid, 0));
+  document.querySelector('[data-breakdown-store-total]').innerHTML = `
+    <div class="breakdown-store-total-heading">
+      <h3>${basis === 'collected' ? 'Total Store Collections' : 'Total Store Sales'}</h3>
+      <strong class="breakdown-category-total">${peso(storeTotal)}</strong>
+      <span>${storeItemsSold} item${storeItemsSold === 1 ? '' : 's'} sold</span>
+    </div>
+    <div class="breakdown-paid-split"><span>Paid</span><strong>${peso(storePaid)}</strong></div>
+    <div class="breakdown-unpaid-split"><span>Unpaid Utang</span><strong>${peso(storeUnpaid)}</strong></div>
+  `;
+
   document.querySelectorAll('[data-breakdown-category]').forEach(card => {
     const category = card.dataset.breakdownCategory;
     const salesMetrics = Array.from(sales.values()).filter(metric => metric.category === category);
@@ -457,6 +527,15 @@ function renderBreakdownEmpty(message) {
       <div class="breakdown-paid-split"><span>Paid</span><strong>${peso(0)}</strong></div>
       <div class="breakdown-unpaid-split"><span>Unpaid Utang</span><strong>${peso(0)}</strong></div>`;
   });
+  document.querySelector('[data-breakdown-store-total]').innerHTML = `
+    <div class="breakdown-store-total-heading">
+      <h3>Total Store Sales</h3>
+      <strong class="breakdown-category-total">${peso(0)}</strong>
+      <span>0 items sold</span>
+    </div>
+    <div class="breakdown-paid-split"><span>Paid</span><strong>${peso(0)}</strong></div>
+    <div class="breakdown-unpaid-split"><span>Unpaid Utang</span><strong>${peso(0)}</strong></div>
+  `;
   renderBreakdownSelectionOptions(new Map(), new Map());
   document.getElementById('breakdown-calculator-basis-note').textContent = message;
   document.getElementById('breakdown-calculator-results').innerHTML = `
@@ -473,6 +552,8 @@ function initializeBreakdown() {
   if (!dateInput || !monthInput) return;
   dateInput.value = selectedDate || TODAY;
   monthInput.value = (selectedDate || TODAY).slice(0, 7);
+  document.getElementById('breakdown-custom-date').value = selectedDate || TODAY;
+  renderCustomBreakdownDays();
   breakdownInitialized = true;
   updateBreakdownTimeframe();
 }
