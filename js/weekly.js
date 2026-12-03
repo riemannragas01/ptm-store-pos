@@ -47,6 +47,7 @@ let weeklyDayCount = 7;
 let weeklyInventoryDate = selectedDate;
 let weeklyStockState = loadWeeklyStockState();
 let weeklyStockMigrationChanged = false;
+const weeklyCountedMarks = new Set();
 
 WEEKLY_STANDARD_CATEGORIES.forEach(category => {
   category.items.forEach(item => {
@@ -781,6 +782,13 @@ function shiftWeeklyInventoryDay(direction) {
   renderWeeklySheet();
 }
 
+function updateWeeklyCountedMark(date, itemKey, checked, checkbox) {
+  const key = JSON.stringify([date, itemKey]);
+  if (checked) weeklyCountedMarks.add(key);
+  else weeklyCountedMarks.delete(key);
+  checkbox.closest('tr').classList.toggle('weekly-counted-row', checked);
+}
+
 function printWeeklySheet() {
   toggleWeeklySheetFullscreen(false);
   document.body.classList.add('weekly-printing');
@@ -888,6 +896,8 @@ function renderWeeklySheet() {
           const beginningId = weeklyStockInputId(weeklyWeekStart, item.key, inventoryDate, 'beginningStock');
           const receivedId = weeklyStockInputId(weeklyWeekStart, item.key, inventoryDate, 'receivedQty');
           const actualId = weeklyStockInputId(weeklyWeekStart, item.key, inventoryDate, 'actualEndingStock');
+          const countedKey = JSON.stringify([inventoryDate, item.key]);
+          const isCounted = weeklyCountedMarks.has(countedKey);
           const variance = inventory.variance;
           const varianceLabel = variance === null ? '—' : variance > 0 ? `+${variance}` : String(variance);
           const varianceClass = variance === null
@@ -896,8 +906,8 @@ function renderWeeklySheet() {
           const onChange = field =>
             `onchange="updateWeeklyStock('${weeklyWeekStart}', '${item.key}', '${inventoryDate}', '${field}', this.value)"`;
           return `
-            <tr>
-              <td class="weekly-item-name">${esc(item.name)}</td>
+            <tr class="${isCounted ? 'weekly-counted-row' : ''}">
+              <td class="weekly-item-name"><label class="weekly-count-toggle"><input type="checkbox" class="weekly-count-checkbox" aria-label="${esc(inventoryDayLabel)} counted for ${esc(item.name)}" onchange="updateWeeklyCountedMark('${inventoryDate}', '${item.key}', this.checked, this)"${isCounted ? ' checked' : ''} /><span>${esc(item.name)}</span></label></td>
               <td><input id="${beginningId}" class="weekly-stock-input" type="number" min="0" step="1" value="${esc(beginningValue)}" aria-label="${esc(inventoryDayLabel)} beginning stock for ${esc(item.name)}" ${onChange('beginningStock')} /></td>
               <td><input id="${receivedId}" class="weekly-stock-input" type="number" min="0" step="1" value="${esc(receivedValue)}" aria-label="${esc(inventoryDayLabel)} received quantity for ${esc(item.name)}" ${onChange('receivedQty')} /></td>
               <td>${inventory.sold}</td>
@@ -958,6 +968,7 @@ function renderWeeklySheet() {
       <span>Sold includes item quantities from both Cash and Utang transactions.</span>
       <span>Expected end = beginning + received − sold. Kulang/Subra = counted end − expected end (negative = kulang, positive = subra).</span>
       <span>Beginning stock auto-carries the previous day’s counted end, or expected end if it was not counted. Enter a beginning count to override it; clear it to resume auto-carry.</span>
+      <span>Checkmarks are temporary and clear when you reload; they are not saved with inventory.</span>
     </p>
     <div class="weekly-inventory-day-nav">
       <button type="button" class="btn btn-soft" aria-label="Previous inventory day" title="Previous inventory day" onclick="shiftWeeklyInventoryDay(-1)"${inventoryDayIndex === 0 ? ' disabled' : ''}>&larr;</button>

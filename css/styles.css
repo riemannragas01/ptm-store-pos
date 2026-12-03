@@ -1986,6 +1986,28 @@
       font-weight: 700;
     }
 
+    .weekly-inventory-table .weekly-counted-row > td,
+    .weekly-inventory-table .weekly-counted-row .weekly-item-name {
+      background: var(--emerald-soft);
+    }
+
+    .weekly-count-toggle {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      min-height: 2.4rem;
+      cursor: pointer;
+    }
+
+    .weekly-count-checkbox {
+      flex: 0 0 1.1rem;
+      width: 1.1rem;
+      height: 1.1rem;
+      margin: 0;
+      accent-color: var(--emerald);
+      cursor: pointer;
+    }
+
     .weekly-table .weekly-category-row th {
       background: #e2e8f0;
       text-align: left;
