@@ -2264,6 +2264,14 @@
         min-width: 640px;
       }
 
+      .weekly-inventory-table .weekly-item-name {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background: var(--surface);
+        box-shadow: 1px 0 0 var(--border-strong);
+      }
+
       .weekly-inventory-help span {
         display: block;
       }
