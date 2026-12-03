@@ -44,6 +44,7 @@ const WEEKLY_STANDARD_CATEGORIES = [
 const WEEKLY_ITEM_ALIASES = new Map();
 let weeklyWeekStart = getWeeklyMonday(selectedDate);
 let weeklyDayCount = 7;
+let weeklyInventoryDate = selectedDate;
 let weeklyStockState = loadWeeklyStockState();
 let weeklyStockMigrationChanged = false;
 
@@ -752,6 +753,7 @@ function applyWeeklyRange() {
   }
   weeklyWeekStart = startDate;
   weeklyDayCount = dayCount;
+  weeklyInventoryDate = startDate;
   renderWeeklySheet();
 }
 
@@ -759,12 +761,23 @@ function shiftWeeklyRange(direction) {
   const [year, month, day] = weeklyWeekStart.split('-').map(Number);
   const date = new Date(year, month - 1, day + (Number(direction) * weeklyDayCount));
   weeklyWeekStart = toWeeklyISODate(date);
+  weeklyInventoryDate = weeklyWeekStart;
   renderWeeklySheet();
 }
 
 function goToThisWeek() {
   weeklyWeekStart = getWeeklyMonday(TODAY);
   weeklyDayCount = 7;
+  weeklyInventoryDate = TODAY;
+  renderWeeklySheet();
+}
+
+function shiftWeeklyInventoryDay(direction) {
+  const weekDates = getWeeklyDates(weeklyWeekStart, weeklyDayCount);
+  const currentIndex = weekDates.indexOf(weeklyInventoryDate);
+  const nextIndex = currentIndex + Number(direction);
+  if (currentIndex < 0 || nextIndex < 0 || nextIndex >= weekDates.length) return;
+  weeklyInventoryDate = weekDates[nextIndex];
   renderWeeklySheet();
 }
 
@@ -798,6 +811,12 @@ document.addEventListener('keydown', event => {
 function renderWeeklySheet() {
   renderWeeklyCustomizationPanel();
   const weekDates = getWeeklyDates(weeklyWeekStart, weeklyDayCount);
+  let inventoryDayIndex = weekDates.indexOf(weeklyInventoryDate);
+  if (inventoryDayIndex < 0) {
+    inventoryDayIndex = 0;
+    weeklyInventoryDate = weekDates[0];
+  }
+  const inventoryDate = weekDates[inventoryDayIndex];
   const calculationStart = getWeeklyMonday(weeklyWeekStart);
   const leadingDayCount = (new Date(`${weeklyWeekStart}T00:00:00`).getDay() + 6) % 7;
   const calculationDates = getWeeklyDates(calculationStart, leadingDayCount + weeklyDayCount);
@@ -848,65 +867,64 @@ function renderWeeklySheet() {
     </tbody>
   `).join('');
 
-  const dailyInventoryTables = weekDates.map((date, dayIndex) => {
-    const day = new Date(`${date}T00:00:00`);
-    const dayLabel = day.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
-    const categoryRows = weeklyItems.map(category => `
+  const inventoryDay = new Date(`${inventoryDate}T00:00:00`);
+  const inventoryDayLabel = inventoryDay.toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  });
+  const inventoryCategoryRows = weeklyItems.map(category => `
       <tbody>
         <tr class="weekly-category-row"><th colspan="7">${esc(category.name)}</th></tr>
         ${category.items.map(item => {
-          const inventory = inventoryByItem.get(item.key)[dayIndex];
-          const dayStock = getWeeklyDayStockRecord(weeklyWeekStart, item.key, date);
+          const inventory = inventoryByItem.get(item.key)[inventoryDayIndex];
+          const dayStock = getWeeklyDayStockRecord(weeklyWeekStart, item.key, inventoryDate);
           const beginningValue = inventory.beginningManual
             ? dayStock.beginningStock
             : inventory.beginningStock === null ? '' : String(inventory.beginningStock);
           const receivedValue = dayStock.receivedQty === undefined ? '' : String(dayStock.receivedQty);
           const actualValue = dayStock.actualEndingStock === undefined ? '' : String(dayStock.actualEndingStock);
-          const beginningId = weeklyStockInputId(weeklyWeekStart, item.key, date, 'beginningStock');
-          const receivedId = weeklyStockInputId(weeklyWeekStart, item.key, date, 'receivedQty');
-          const actualId = weeklyStockInputId(weeklyWeekStart, item.key, date, 'actualEndingStock');
+          const beginningId = weeklyStockInputId(weeklyWeekStart, item.key, inventoryDate, 'beginningStock');
+          const receivedId = weeklyStockInputId(weeklyWeekStart, item.key, inventoryDate, 'receivedQty');
+          const actualId = weeklyStockInputId(weeklyWeekStart, item.key, inventoryDate, 'actualEndingStock');
           const variance = inventory.variance;
           const varianceLabel = variance === null ? '—' : variance > 0 ? `+${variance}` : String(variance);
           const varianceClass = variance === null
             ? ''
             : variance < 0 ? 'weekly-variance-shortage' : variance > 0 ? 'weekly-variance-surplus' : 'weekly-variance-balanced';
           const onChange = field =>
-            `onchange="updateWeeklyStock('${weeklyWeekStart}', '${item.key}', '${date}', '${field}', this.value)"`;
+            `onchange="updateWeeklyStock('${weeklyWeekStart}', '${item.key}', '${inventoryDate}', '${field}', this.value)"`;
           return `
             <tr>
               <td class="weekly-item-name">${esc(item.name)}</td>
-              <td><input id="${beginningId}" class="weekly-stock-input" type="number" min="0" step="1" value="${esc(beginningValue)}" aria-label="${esc(dayLabel)} beginning stock for ${esc(item.name)}" ${onChange('beginningStock')} /></td>
-              <td><input id="${receivedId}" class="weekly-stock-input" type="number" min="0" step="1" value="${esc(receivedValue)}" aria-label="${esc(dayLabel)} received quantity for ${esc(item.name)}" ${onChange('receivedQty')} /></td>
+              <td><input id="${beginningId}" class="weekly-stock-input" type="number" min="0" step="1" value="${esc(beginningValue)}" aria-label="${esc(inventoryDayLabel)} beginning stock for ${esc(item.name)}" ${onChange('beginningStock')} /></td>
+              <td><input id="${receivedId}" class="weekly-stock-input" type="number" min="0" step="1" value="${esc(receivedValue)}" aria-label="${esc(inventoryDayLabel)} received quantity for ${esc(item.name)}" ${onChange('receivedQty')} /></td>
               <td>${inventory.sold}</td>
               <td class="weekly-stock-derived">${inventory.expectedEndingStock === null ? '—' : inventory.expectedEndingStock}</td>
-              <td><input id="${actualId}" class="weekly-stock-input" type="number" min="0" step="1" value="${esc(actualValue)}" aria-label="${esc(dayLabel)} actual ending stock for ${esc(item.name)}" ${onChange('actualEndingStock')} /></td>
+              <td><input id="${actualId}" class="weekly-stock-input" type="number" min="0" step="1" value="${esc(actualValue)}" aria-label="${esc(inventoryDayLabel)} actual ending stock for ${esc(item.name)}" ${onChange('actualEndingStock')} /></td>
               <td class="weekly-variance ${varianceClass}" aria-label="Kulang or subra for ${esc(item.name)}: ${esc(varianceLabel)}">${esc(varianceLabel)}</td>
             </tr>
           `;
         }).join('')}
       </tbody>
     `).join('');
-
-    return `
-      <section class="weekly-daily-inventory">
-        <h3>${esc(dayLabel)}</h3>
-        <table class="weekly-table weekly-inventory-table">
-          <thead>
-            <tr>
-              <th>Item</th>
-              <th>Beginning</th>
-              <th>Received</th>
-              <th>Sold<br>(Cash + Utang)</th>
-              <th>Expected<br>End</th>
-              <th>Counted<br>End</th>
-              <th>Kulang /<br>Subra</th>
-            </tr>
-          </thead>
-          ${categoryRows}
-        </table>
-      </section>
-    `;
-  }).join('');
+  const dailyInventoryTable = `
+    <table class="weekly-table weekly-inventory-table">
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Beginning</th>
+          <th>Received</th>
+          <th>Sold<br>(Cash + Utang)</th>
+          <th>Expected<br>End</th>
+          <th>Counted<br>End</th>
+          <th>Kulang /<br>Subra</th>
+        </tr>
+      </thead>
+      ${inventoryCategoryRows}
+    </table>
+  `;
 
   const weeklyCash = money(dailyTotals.reduce((sum, day) => sum + day.cash, 0));
   const weeklyDebt = money(dailyTotals.reduce((sum, day) => sum + day.debt, 0));
@@ -936,8 +954,18 @@ function renderWeeklySheet() {
       </tfoot>
     </table>
     <h3 class="weekly-section-title">Daily Inventory &amp; Variance</h3>
-    <p class="weekly-inventory-help">Sold includes item quantities from both Cash and Utang transactions. Expected end = beginning + received − sold. Kulang/Subra = counted end − expected end (negative = kulang, positive = subra). Beginning stock auto-carries the previous day’s counted end, or expected end if it was not counted. Enter a beginning count to override it; clear it to resume auto-carry.</p>
-    ${dailyInventoryTables}
+    <p class="weekly-inventory-help">
+      <span>Sold includes item quantities from both Cash and Utang transactions.</span>
+      <span>Expected end = beginning + received − sold. Kulang/Subra = counted end − expected end (negative = kulang, positive = subra).</span>
+      <span>Beginning stock auto-carries the previous day’s counted end, or expected end if it was not counted. Enter a beginning count to override it; clear it to resume auto-carry.</span>
+    </p>
+    <div class="weekly-inventory-day-nav">
+      <button type="button" class="btn btn-soft" aria-label="Previous inventory day" title="Previous inventory day" onclick="shiftWeeklyInventoryDay(-1)"${inventoryDayIndex === 0 ? ' disabled' : ''}>&larr;</button>
+      <strong class="weekly-inventory-day-label">${esc(inventoryDayLabel)}</strong>
+      <button type="button" class="btn btn-soft" aria-label="Next inventory day" title="Next inventory day" onclick="shiftWeeklyInventoryDay(1)"${inventoryDayIndex === weekDates.length - 1 ? ' disabled' : ''}>&rarr;</button>
+    </div>
+    <p class="weekly-inventory-scroll-hint">Swipe horizontally to see all inventory columns.</p>
+    <section class="weekly-daily-inventory">${dailyInventoryTable}</section>
   `;
   if (weeklyStockMigrationChanged) {
     weeklyStockMigrationChanged = false;

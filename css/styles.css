@@ -1871,6 +1871,7 @@
       margin-bottom: 0.5rem;
       color: var(--text-muted);
       font-size: 0.7rem;
+      line-height: 1.45;
     }
 
     .weekly-daily-inventory {
@@ -1878,12 +1879,40 @@
       break-inside: avoid;
     }
 
-    .weekly-daily-inventory h3 {
-      margin-bottom: 0.25rem;
-      padding: 0.35rem 0.45rem;
+    .weekly-inventory-day-nav {
+      display: grid;
+      grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+      align-items: center;
+      gap: 0.5rem;
+      width: 100%;
+      max-width: 24rem;
+      margin: 0.55rem 0;
+    }
+
+    .weekly-inventory-day-nav .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.75rem;
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+      padding: 0;
+      font-size: 1.1rem;
+    }
+
+    .weekly-inventory-day-label {
+      min-width: 0;
+      padding: 0.45rem 0.3rem;
+      border-radius: 0.45rem;
       background: var(--surface-alt);
       font-size: 0.78rem;
       font-weight: 900;
+      line-height: 1.25;
+      text-align: center;
+    }
+
+    .weekly-inventory-scroll-hint {
+      display: none;
     }
 
     .weekly-table {
@@ -2232,7 +2261,36 @@
       }
 
       .weekly-inventory-table {
-        min-width: 0;
+        min-width: 640px;
+      }
+
+      .weekly-inventory-help span {
+        display: block;
+      }
+
+      .weekly-inventory-help span + span {
+        margin-top: 0.15rem;
+      }
+
+      .weekly-inventory-day-nav {
+        max-width: none;
+      }
+
+      .weekly-inventory-day-label {
+        font-size: 0.82rem;
+      }
+
+      .weekly-inventory-scroll-hint {
+        display: block;
+        margin: 0 0 0.35rem;
+        color: var(--text-muted);
+        font-size: 0.68rem;
+      }
+
+      .weekly-daily-inventory {
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
       }
 
       .weekly-table th,
@@ -3916,10 +3974,14 @@
       .weekly-table .weekly-total-column,
       .weekly-summary-row th,
       .weekly-summary-row td,
-      .weekly-daily-inventory h3 {
+      .weekly-inventory-day-label {
         background: #eee !important;
         print-color-adjust: exact;
         -webkit-print-color-adjust: exact;
+      }
+
+      .weekly-inventory-day-nav button {
+        display: none !important;
       }
 
       .weekly-section-title {
