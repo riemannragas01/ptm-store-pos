@@ -177,6 +177,78 @@ const SYNC_TABLES = [
       amount: row.amount,
       updatedAt: row.updated_at
     })
+  },
+  {
+    name: 'cash_ledger_payables',
+    stateKey: 'payables',
+    key: 'id',
+    toCloud: (record, updatedAt) => ({
+      id: record.id,
+      date: record.date,
+      description: record.description,
+      source: record.source,
+      amount: record.amount,
+      paid: Boolean(record.paid),
+      paid_date: record.paidDate || null,
+      updated_at: updatedAt,
+      deleted_at: null
+    }),
+    fromCloud: row => ({
+      id: row.id,
+      date: row.date,
+      description: row.description,
+      source: row.source,
+      amount: Number(row.amount) || 0,
+      paid: Boolean(row.paid),
+      paidDate: row.paid_date || '',
+      updatedAt: row.updated_at
+    })
+  },
+  {
+    name: 'cash_ledger_entries',
+    stateKey: 'cashLedgerEntries',
+    key: 'id',
+    toCloud: (record, updatedAt) => ({
+      id: record.id,
+      date: record.date,
+      description: record.description,
+      category: record.category,
+      source: record.source,
+      amount: record.amount,
+      updated_at: updatedAt,
+      deleted_at: null
+    }),
+    fromCloud: row => ({
+      id: row.id,
+      date: row.date,
+      description: row.description,
+      category: row.category,
+      source: row.source,
+      amount: Number(row.amount) || 0,
+      updatedAt: row.updated_at
+    })
+  },
+  {
+    name: 'cash_ledger_adjustments',
+    stateKey: 'cashAdjustments',
+    key: 'id',
+    toCloud: (record, updatedAt) => ({
+      id: record.id,
+      date: record.date,
+      source: record.source,
+      description: record.description,
+      amount: record.amount,
+      updated_at: updatedAt,
+      deleted_at: null
+    }),
+    fromCloud: row => ({
+      id: row.id,
+      date: row.date,
+      source: row.source,
+      description: row.description,
+      amount: Number(row.amount) || 0,
+      updatedAt: row.updated_at
+    })
   }
 ];
 
@@ -192,7 +264,13 @@ let syncLastError = '';
 let savedRecordSnapshots = {};
 let syncListenersAdded = false;
 let missingOptionalSyncTables = new Set();
-const OPTIONAL_SYNC_TABLES = new Set(['court_pos_items', 'court_pos_sales']);
+const OPTIONAL_SYNC_TABLES = new Set([
+  'court_pos_items',
+  'court_pos_sales',
+  'cash_ledger_payables',
+  'cash_ledger_entries',
+  'cash_ledger_adjustments'
+]);
 
 function loadSyncConfig() {
   try {
@@ -327,7 +405,7 @@ function updateSyncStatus() {
   } else if (pending) {
     label = `Online • ${pending} pending`;
     if (missingOptionalSyncTables.size) {
-      title = `Create the missing Supabase table(s) to sync Court POS data: ${Array.from(missingOptionalSyncTables).join(', ')}.`;
+      title = `Create the missing optional Supabase table(s) to sync all data: ${Array.from(missingOptionalSyncTables).join(', ')}.`;
     }
   } else {
     stateName = 'synced';
@@ -514,7 +592,7 @@ function writeWeeklySyncMeta(meta) {
 
 function queueWeeklySheetSync(weekKey) {
   if (!syncTrackingReady || syncApplyingChanges) return;
-  const key = weekKey || (typeof weeklyWeekStart === 'string' ? weeklyWeekStart : '');
+  const key = weekKey || (typeof weeklyWeekStart === 'string' ? getWeeklyMonday(weeklyWeekStart) : '');
   if (!key || typeof weeklyLayoutState === 'undefined' || typeof weeklyStockState === 'undefined') return;
   const updatedAt = new Date().toISOString();
   const meta = readWeeklySyncMeta();
@@ -540,7 +618,7 @@ function queueWeeklySheetSync(weekKey) {
 function localWeeklyKeys() {
   const keys = new Set();
   if (typeof weeklyStockState !== 'undefined') Object.keys(weeklyStockState).forEach(key => keys.add(key));
-  if (typeof weeklyWeekStart === 'string') keys.add(weeklyWeekStart);
+  if (typeof weeklyWeekStart === 'string') keys.add(getWeeklyMonday(weeklyWeekStart));
   return Array.from(keys);
 }
 
@@ -757,6 +835,7 @@ async function performCloudSync() {
     saveState();
     if (typeof renderAll === 'function') renderAll();
     if (typeof renderWeeklySheet === 'function') renderWeeklySheet();
+    if (typeof renderCashLedger === 'function') renderCashLedger();
   } finally {
     syncApplyingChanges = false;
   }
@@ -829,6 +908,173 @@ function startCloudSync() {
   if (navigator.onLine && syncConfig.url && syncConfig.anonKey) syncNow();
 }
 
+async function resetAllOperationalData() {
+  const confirmed = window.confirm(
+    'Reset all saved operational data in this browser and connected cloud? ' +
+    'The Store Catalog will be kept. This cannot be undone.'
+  );
+  if (!confirmed) return;
+  if (syncRunning) {
+    showToast('Wait for the current cloud sync to finish, then reset again.');
+    return;
+  }
+
+  const cloudConfigured = Boolean(syncConfig.url && syncConfig.anonKey);
+  if (cloudConfigured && !navigator.onLine) {
+    showToast('Connect to the internet before resetting so cloud data does not return.');
+    return;
+  }
+  if (cloudConfigured && !initializeSupabaseClient()) {
+    showToast(syncLastError || 'Could not connect to Supabase. No data was reset.');
+    return;
+  }
+
+  syncRunning = true;
+  syncLastError = '';
+  updateSyncStatus();
+  let localResetCompleted = false;
+  try {
+    let cloudRowsByTable = null;
+    const missingTables = new Set();
+    if (cloudConfigured) {
+      const user = await refreshSupabaseSession();
+      if (!user) {
+        showToast('Sign in to Supabase before resetting. No data was reset.');
+        return;
+      }
+
+      const operationalTables = SYNC_TABLES.filter(table => table.name !== 'catalog_items');
+      const tableNames = operationalTables.map(table => table.name).concat('weekly_sheets');
+      cloudRowsByTable = await fetchCloudRowsForSync(tableNames, missingTables);
+    }
+
+    localStorage.removeItem(STORAGE_KEY);
+    sessionStorage.removeItem(STORAGE_KEY);
+    writeSyncQueue(readSyncQueue().filter(operation => operation.table === 'catalog_items'));
+
+    const updatedAt = new Date().toISOString();
+    if (cloudRowsByTable) {
+      SYNC_TABLES.filter(table => table.name !== 'catalog_items').forEach(table => {
+        const defaultCourtItemIds = table.name === 'court_pos_items'
+          ? new Set(COURT_POS_DEFAULT_ITEMS.map(item => item.id))
+          : new Set();
+        (cloudRowsByTable[table.name] || []).forEach(row => {
+          if (defaultCourtItemIds.has(String(row.id))) return;
+          syncQueueOperation({
+            table: table.name,
+            operation: 'delete',
+            key: table.key,
+            keyValue: row.id,
+            updated_at: updatedAt
+          });
+        });
+      });
+    }
+
+    const weeklyKeys = new Set([
+      ...Object.keys(weeklyStockState),
+      getWeeklyMonday(weeklyWeekStart),
+      ...((cloudRowsByTable && cloudRowsByTable.weekly_sheets) || []).map(row => String(row.week_key))
+    ]);
+
+    state.courtPosItems = COURT_POS_DEFAULT_ITEMS.map(item => ({ ...item, price: 0 }));
+    state.courtSales = [];
+    state.courtPosMigrationVersion = 1;
+    state.deposits = [];
+    state.depositReturns = [];
+    state.txns = [];
+    state.payments = [];
+    state.payables = [];
+    state.cashLedgerEntries = [];
+    state.cashAdjustments = [];
+    state.clients = [];
+    dailyData = {};
+    cart = [];
+    paymentMode = 'Cash';
+    editingId = null;
+    payingTxnId = null;
+    if (typeof selectedUtangBorrowers !== 'undefined') selectedUtangBorrowers.clear();
+    if (typeof cashLedgerSelectedDates !== 'undefined') cashLedgerSelectedDates.clear();
+    if (typeof breakdownCustomDates !== 'undefined') breakdownCustomDates.clear();
+
+    weeklyStockState = {};
+    weeklyLayoutState = createDefaultWeeklyLayout();
+    if (cloudRowsByTable) {
+      const courtItemsTable = SYNC_TABLES.find(table => table.name === 'court_pos_items');
+      if (!courtItemsTable) throw new Error('Court POS sync configuration is missing.');
+      state.courtPosItems.forEach(item => {
+        syncQueueOperation({
+          table: courtItemsTable.name,
+          operation: 'upsert',
+          key: courtItemsTable.key,
+          keyValue: item.id,
+          updated_at: updatedAt,
+          payload: courtItemsTable.toCloud(item, updatedAt)
+        });
+      });
+    }
+    saveState();
+    const storedResetRaw = localStorage.getItem(STORAGE_KEY) || sessionStorage.getItem(STORAGE_KEY);
+    if (!storedResetRaw) {
+      throw new Error('Could not save the reset data in browser storage.');
+    }
+    const storedReset = JSON.parse(storedResetRaw);
+    const clearedCollections = [
+      'courtSales',
+      'payables',
+      'cashLedgerEntries',
+      'cashAdjustments',
+      'clients'
+    ];
+    if (clearedCollections.some(key =>
+      !Array.isArray(storedReset[key]) || storedReset[key].length > 0
+    ) || Object.keys(storedReset.dailyData || {}).length > 0) {
+      throw new Error('Browser storage still contains operational records after the reset.');
+    }
+    localStorage.setItem(WEEKLY_STOCK_KEY, JSON.stringify(weeklyStockState));
+    localStorage.setItem(WEEKLY_LAYOUT_KEY, JSON.stringify(weeklyLayoutState));
+    localStorage.removeItem(WEEKLY_SYNC_META_KEY);
+    weeklyKeys.forEach(weekKey => {
+      if (cloudRowsByTable) {
+        syncQueueOperation({
+          table: 'weekly_sheets',
+          operation: 'delete',
+          key: 'week_key',
+          keyValue: weekKey,
+          updated_at: updatedAt
+        });
+      }
+    });
+    localResetCompleted = true;
+
+    renderAll();
+    renderCourtPOS();
+    renderWeeklySheet();
+    renderCashLedger();
+    const clientInput = document.getElementById('in-client');
+    if (clientInput) clientInput.value = '';
+    toggleBackupModal();
+
+    if (cloudConfigured) {
+      await performCloudSync();
+      showToast('All operational data was reset. Store Catalog preserved.');
+    } else {
+      showToast('Local operational data reset. Cloud is not configured, so remote data was not changed.');
+    }
+  } catch (error) {
+    syncLastError = error.message || 'Could not reset all operational data.';
+    console.error('Could not reset all operational data:', error);
+    showToast(localResetCompleted
+      ? cloudConfigured
+        ? 'Local data reset, but cloud sync failed. Pending changes were kept for retry.'
+        : 'Data reset locally, but the app could not finish refreshing.'
+      : `Reset failed: ${syncLastError}`);
+  } finally {
+    syncRunning = false;
+    updateSyncStatus();
+  }
+}
+
     function todayISO() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -847,6 +1093,9 @@ function startCloudSync() {
       depositReturns: [], // { id, client, date, amount }
       txns: [],      // { id, date, client, type: 'Cash'|'Utang', items: [{ name, catalogId?, isCustom?, price, qty, lineTotal? }], subtotal, depositDeducted, total }
       payments: [],  // { id, txnId, client, origDate, paidDate, amount }
+      payables: [],
+      cashLedgerEntries: [],
+      cashAdjustments: [],
       clients: []    // [string]
     };
 
@@ -1131,6 +1380,9 @@ function startCloudSync() {
           depositReturns: records('depositReturns'),
           txns: transactions,
           payments: records('payments'),
+          payables: Array.isArray(parsed.payables) ? parsed.payables : [],
+          cashLedgerEntries: Array.isArray(parsed.cashLedgerEntries) ? parsed.cashLedgerEntries : [],
+          cashAdjustments: Array.isArray(parsed.cashAdjustments) ? parsed.cashAdjustments : [],
           clients: Array.isArray(parsed.clients) ? parsed.clients : []
         };
       } else {
@@ -1143,6 +1395,9 @@ function startCloudSync() {
           depositReturns: Array.isArray(parsed.depositReturns) ? parsed.depositReturns : [],
           txns: Array.isArray(parsed.txns) ? parsed.txns : [],
           payments: Array.isArray(parsed.payments) ? parsed.payments : [],
+          payables: Array.isArray(parsed.payables) ? parsed.payables : [],
+          cashLedgerEntries: Array.isArray(parsed.cashLedgerEntries) ? parsed.cashLedgerEntries : [],
+          cashAdjustments: Array.isArray(parsed.cashAdjustments) ? parsed.cashAdjustments : [],
           clients: Array.isArray(parsed.clients) ? parsed.clients : []
         };
       }
@@ -1152,11 +1407,14 @@ function startCloudSync() {
 
     function createBackupData() {
       return {
-        schemaVersion: 4,
+        schemaVersion: 5,
         catalog: state.catalog,
         courtPosItems: state.courtPosItems,
         courtSales: state.courtSales,
         courtPosMigrationVersion: state.courtPosMigrationVersion,
+        payables: state.payables,
+        cashLedgerEntries: state.cashLedgerEntries,
+        cashAdjustments: state.cashAdjustments,
         clients: state.clients,
         dailyData: rebuildDailyData()
       };

@@ -41,10 +41,11 @@ const WEEKLY_STANDARD_CATEGORIES = [
   { name: 'Others', items: [] }
 ];
 
-const WEEKLY_DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Th', 'Fri', 'Sat', 'Sun'];
 const WEEKLY_ITEM_ALIASES = new Map();
 let weeklyWeekStart = getWeeklyMonday(selectedDate);
+let weeklyDayCount = 7;
 let weeklyStockState = loadWeeklyStockState();
+let weeklyStockMigrationChanged = false;
 
 WEEKLY_STANDARD_CATEGORIES.forEach(category => {
   category.items.forEach(item => {
@@ -76,9 +77,9 @@ function toWeeklyISODate(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-function getWeeklyDates(weekStart) {
+function getWeeklyDates(weekStart, dayCount) {
   const [year, month, day] = weekStart.split('-').map(Number);
-  return Array.from({ length: 7 }, (_, index) => {
+  return Array.from({ length: dayCount === undefined ? 7 : dayCount }, (_, index) => {
     const date = new Date(year, month - 1, day + index);
     return toWeeklyISODate(date);
   });
@@ -100,6 +101,73 @@ function loadWeeklyStockState() {
   }
 }
 
+function emptyWeeklyDayStockRecord() {
+  return {
+    beginningStock: '',
+    beginningManual: false,
+    receivedQty: '',
+    actualEndingStock: ''
+  };
+}
+
+function normalizeWeeklyStockRecord(weekStart, stock) {
+  if (!stock || typeof stock !== 'object' || Array.isArray(stock)) {
+    stock = {};
+    weeklyStockMigrationChanged = true;
+  }
+  if (!stock.dailyCounts || typeof stock.dailyCounts !== 'object' || Array.isArray(stock.dailyCounts)) {
+    const weekDates = getWeeklyDates(weekStart);
+    const dailyCounts = {};
+    const hasBeginning = stock.beginningStock !== undefined &&
+      stock.beginningStock !== null && stock.beginningStock !== '';
+    const hasManualEnding = stock.endingManual &&
+      stock.endingStock !== undefined && stock.endingStock !== null && stock.endingStock !== '';
+
+    if (hasBeginning) {
+      dailyCounts[weekDates[0]] = {
+        ...emptyWeeklyDayStockRecord(),
+        beginningStock: String(stock.beginningStock),
+        beginningManual: true
+      };
+    }
+    if (hasManualEnding) {
+      if (!dailyCounts[weekDates[6]]) {
+        dailyCounts[weekDates[6]] = emptyWeeklyDayStockRecord();
+      }
+      dailyCounts[weekDates[6]].actualEndingStock = String(stock.endingStock);
+    }
+
+    stock.dailyCounts = dailyCounts;
+    delete stock.beginningStock;
+    delete stock.endingStock;
+    delete stock.endingManual;
+    weeklyStockMigrationChanged = true;
+  }
+  return stock;
+}
+
+function mergeWeeklyStockRecords(target, source) {
+  Object.keys(source.dailyCounts || {}).forEach(date => {
+    const sourceDay = source.dailyCounts[date];
+    if (!sourceDay || typeof sourceDay !== 'object' || Array.isArray(sourceDay)) return;
+    if (!target.dailyCounts[date] || typeof target.dailyCounts[date] !== 'object') {
+      target.dailyCounts[date] = { ...sourceDay };
+      return;
+    }
+    const targetDay = target.dailyCounts[date];
+    if (!targetDay.beginningManual && sourceDay.beginningManual) {
+      targetDay.beginningStock = sourceDay.beginningStock;
+      targetDay.beginningManual = true;
+    }
+    ['receivedQty', 'actualEndingStock'].forEach(field => {
+      if ((targetDay[field] === undefined || targetDay[field] === '') &&
+          sourceDay[field] !== undefined && sourceDay[field] !== '') {
+        targetDay[field] = sourceDay[field];
+      }
+    });
+  });
+}
+
 function saveWeeklyStockState() {
   try {
     window.localStorage.setItem(WEEKLY_STOCK_KEY, JSON.stringify(weeklyStockState));
@@ -110,7 +178,7 @@ function saveWeeklyStockState() {
   }
   if (typeof queueWeeklySheetSync === 'function') {
     try {
-      const weekKeys = new Set([...Object.keys(weeklyStockState), weeklyWeekStart]);
+      const weekKeys = new Set([...Object.keys(weeklyStockState), getWeeklyMonday(weeklyWeekStart)]);
       weekKeys.forEach(weekKey => queueWeeklySheetSync(weekKey));
     } catch (error) {
       console.error('Could not queue weekly stock cloud sync:', error);
@@ -125,31 +193,27 @@ function getWeeklyStockRecord(weekStart, itemKey) {
   const weekItems = weeklyStockState[weekStart].items;
   if (itemKey === 'dutchmill' && weekItems.dutchmilk) {
     if (!weekItems.dutchmill) {
-      weekItems.dutchmill = weekItems.dutchmilk;
+      weekItems.dutchmill = normalizeWeeklyStockRecord(weekStart, weekItems.dutchmilk);
     } else {
-      const canonical = weekItems.dutchmill;
-      const alias = weekItems.dutchmilk;
-      if ((canonical.beginningStock === undefined || canonical.beginningStock === '') &&
-          alias.beginningStock !== undefined && alias.beginningStock !== '') {
-        canonical.beginningStock = alias.beginningStock;
-      }
-      if (alias.endingManual && !canonical.endingManual) {
-        canonical.endingStock = alias.endingStock;
-        canonical.endingManual = true;
-      } else if ((canonical.endingStock === undefined || canonical.endingStock === '') &&
-          alias.endingStock !== undefined && alias.endingStock !== '') {
-        canonical.endingStock = alias.endingStock;
-      }
+      const canonical = normalizeWeeklyStockRecord(weekStart, weekItems.dutchmill);
+      weekItems.dutchmill = canonical;
+      const alias = normalizeWeeklyStockRecord(weekStart, weekItems.dutchmilk);
+      mergeWeeklyStockRecords(canonical, alias);
     }
+    delete weekItems.dutchmilk;
+    weeklyStockMigrationChanged = true;
   }
   if (!weeklyStockState[weekStart].items[itemKey]) {
-    weeklyStockState[weekStart].items[itemKey] = {
-      beginningStock: '',
-      endingStock: '',
-      endingManual: false
-    };
+    weeklyStockState[weekStart].items[itemKey] = { dailyCounts: {} };
   }
-  return weeklyStockState[weekStart].items[itemKey];
+  weekItems[itemKey] = normalizeWeeklyStockRecord(weekStart, weekItems[itemKey]);
+  return weekItems[itemKey];
+}
+
+function getWeeklyDayStockRecord(weekStart, itemKey, date) {
+  const stock = getWeeklyStockRecord(getWeeklyMonday(date || weekStart), itemKey);
+  if (!stock.dailyCounts[date]) stock.dailyCounts[date] = emptyWeeklyDayStockRecord();
+  return stock.dailyCounts[date];
 }
 
 function resolveWeeklyItem(name) {
@@ -269,7 +333,7 @@ function saveWeeklyLayoutState(layout) {
   }
   if (typeof queueWeeklySheetSync === 'function') {
     try {
-      const weekKeys = new Set([...Object.keys(weeklyStockState), weeklyWeekStart]);
+      const weekKeys = new Set([...Object.keys(weeklyStockState), getWeeklyMonday(weeklyWeekStart)]);
       weekKeys.forEach(weekKey => queueWeeklySheetSync(weekKey));
     } catch (error) {
       console.error('Could not queue weekly layout cloud sync:', error);
@@ -313,17 +377,10 @@ function syncWeeklyCatalogItemReferences(catalogId, mergedCatalogIds, oldNames, 
         if (!currentStock) {
           weekItems[newItemKey] = oldStock;
         } else {
-          if ((currentStock.beginningStock === undefined || currentStock.beginningStock === '') &&
-              oldStock.beginningStock !== undefined && oldStock.beginningStock !== '') {
-            currentStock.beginningStock = oldStock.beginningStock;
-          }
-          if (oldStock.endingManual && !currentStock.endingManual) {
-            currentStock.endingStock = oldStock.endingStock;
-            currentStock.endingManual = true;
-          } else if ((currentStock.endingStock === undefined || currentStock.endingStock === '') &&
-              oldStock.endingStock !== undefined && oldStock.endingStock !== '') {
-            currentStock.endingStock = oldStock.endingStock;
-          }
+          mergeWeeklyStockRecords(
+            normalizeWeeklyStockRecord(weekStart, currentStock),
+            normalizeWeeklyStockRecord(weekStart, oldStock)
+          );
         }
         delete weekItems[oldItemKey];
       });
@@ -560,7 +617,7 @@ function reorderWeeklyItem(itemKey, direction) {
 
 function getWeeklySales(weekDates, weeklyItems) {
   const dayIndex = new Map(weekDates.map((date, index) => [date, index]));
-  const sales = new Map(weeklyItems.map(item => [item.key, Array(7).fill(0)]));
+  const sales = new Map(weeklyItems.map(item => [item.key, Array(weekDates.length).fill(0)]));
   state.txns.forEach(txn => {
     const index = dayIndex.get(txn.date);
     if (index === undefined) return;
@@ -599,9 +656,12 @@ function getWeeklyDailyTotals(weekDates) {
 
 function formatWeeklyRange(weekDates) {
   const start = new Date(`${weekDates[0]}T00:00:00`);
-  const end = new Date(`${weekDates[6]}T00:00:00`);
+  const end = new Date(`${weekDates[weekDates.length - 1]}T00:00:00`);
   const startMonth = start.toLocaleDateString('en-US', { month: 'long' });
   const endMonth = end.toLocaleDateString('en-US', { month: 'long' });
+  if (weekDates.length === 1) {
+    return `${startMonth} ${start.getDate()}, ${start.getFullYear()}`;
+  }
   if (start.getFullYear() !== end.getFullYear()) {
     return `${startMonth} ${start.getDate()}, ${start.getFullYear()}–${endMonth} ${end.getDate()}, ${end.getFullYear()}`;
   }
@@ -611,60 +671,100 @@ function formatWeeklyRange(weekDates) {
   return `${startMonth} ${start.getDate()}–${end.getDate()}, ${end.getFullYear()}`;
 }
 
-function weeklyStockInputId(weekStart, itemKey, field) {
-  return `weekly-${field}-${weekStart}-${itemKey}`;
+function weeklyStockInputId(weekStart, itemKey, date, field) {
+  return `weekly-${field}-${weekStart}-${itemKey}-${date}`;
 }
 
-function updateWeeklyStock(weekStart, itemKey, field, value) {
-  const stock = getWeeklyStockRecord(weekStart, itemKey);
-  if (field === 'beginningStock') {
-    stock.beginningStock = value;
-    if (!stock.endingManual) {
-      const endingInput = document.getElementById(weeklyStockInputId(weekStart, itemKey, 'endingStock'));
-      const weeklySales = endingInput ? Number(endingInput.dataset.weeklySales) || 0 : 0;
-      stock.endingStock = value === '' ? '' : String(Number(value) - weeklySales);
-      if (endingInput) endingInput.value = stock.endingStock;
-    }
-  } else if (field === 'endingStock') {
-    stock.endingManual = value !== '';
-    stock.endingStock = value;
-    if (!stock.endingManual) {
-      const beginning = stock.beginningStock;
-      const endingInput = document.getElementById(weeklyStockInputId(weekStart, itemKey, 'endingStock'));
-      const weeklySales = endingInput ? Number(endingInput.dataset.weeklySales) || 0 : 0;
-      stock.endingStock = beginning === '' ? '' : String(Number(beginning) - weeklySales);
-      if (endingInput) endingInput.value = stock.endingStock;
-    }
-  } else {
+function parseStockCount(value) {
+  if (value === '' || value === undefined || value === null) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
+function getWeeklyDailyInventory(weekStart, item, weekDates, dailySales) {
+  let previousExpected = null;
+  let previousActual = null;
+  return weekDates.map((date, index) => {
+    const stock = getWeeklyDayStockRecord(weekStart, item.key, date);
+    const manualBeginning = stock.beginningManual
+      ? parseStockCount(stock.beginningStock)
+      : null;
+    const beginningStock = manualBeginning !== null
+      ? manualBeginning
+      : index === 0
+        ? null
+        : previousActual !== null ? previousActual : previousExpected;
+    const receivedQty = parseStockCount(stock.receivedQty) || 0;
+    const sold = Number(dailySales[index]) || 0;
+    const expectedEndingStock = beginningStock === null
+      ? null
+      : beginningStock + receivedQty - sold;
+    const actualEndingStock = parseStockCount(stock.actualEndingStock);
+    const variance = actualEndingStock === null || expectedEndingStock === null
+      ? null
+      : actualEndingStock - expectedEndingStock;
+
+    previousExpected = expectedEndingStock;
+    previousActual = actualEndingStock;
+    return {
+      beginningStock,
+      beginningManual: stock.beginningManual,
+      receivedQty: stock.receivedQty,
+      sold,
+      expectedEndingStock,
+      actualEndingStock,
+      variance
+    };
+  });
+}
+
+function updateWeeklyStock(weekStart, itemKey, date, field, value) {
+  if (!getWeeklyDates(weekStart, weeklyDayCount).includes(date)) return;
+  if (!['beginningStock', 'receivedQty', 'actualEndingStock'].includes(field)) return;
+  if (value !== '' && (!Number.isInteger(Number(value)) || Number(value) < 0)) {
+    showToast('Enter a whole number of zero or more.');
+    renderWeeklySheet();
     return;
   }
-  saveWeeklyStockState();
-}
 
-function updateWeeklyStockDerivedValues(weekStart, item, weeklySales) {
-  const stock = getWeeklyStockRecord(weekStart, item.key);
-  const beginningStock = stock.beginningStock === undefined ? '' : String(stock.beginningStock);
-  if (!stock.endingManual) {
-    const computedEnding = beginningStock === ''
-      ? ''
-      : String(Number(beginningStock) - weeklySales);
-    if (stock.endingStock !== computedEnding) {
-      stock.endingStock = computedEnding;
-      return true;
-    }
+  const stock = getWeeklyDayStockRecord(weekStart, itemKey, date);
+  if (field === 'beginningStock') {
+    stock.beginningStock = value;
+    stock.beginningManual = value !== '';
+  } else if (field === 'receivedQty') {
+    stock.receivedQty = value;
+  } else {
+    stock.actualEndingStock = value;
   }
-  return false;
+  saveWeeklyStockState();
+  renderWeeklySheet();
 }
 
-function shiftWeeklyWeek(offsetDays) {
+function applyWeeklyRange() {
+  const startDate = document.getElementById('weekly-range-start').value;
+  const dayCount = Number(document.getElementById('weekly-range-days').value);
+  const parsedStart = new Date(`${startDate}T00:00:00`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) ||
+      toWeeklyISODate(parsedStart) !== startDate ||
+      !Number.isInteger(dayCount) || dayCount < 1 || dayCount > 31) {
+    showToast('Choose a valid start date and a number of days from 1 to 31.');
+    return;
+  }
+  weeklyWeekStart = startDate;
+  weeklyDayCount = dayCount;
+  renderWeeklySheet();
+}
+
+function shiftWeeklyRange(direction) {
   const [year, month, day] = weeklyWeekStart.split('-').map(Number);
-  const date = new Date(year, month - 1, day + offsetDays);
+  const date = new Date(year, month - 1, day + (Number(direction) * weeklyDayCount));
   weeklyWeekStart = toWeeklyISODate(date);
   renderWeeklySheet();
 }
 
 function goToThisWeek() {
   weeklyWeekStart = getWeeklyMonday(TODAY);
+  weeklyDayCount = 7;
   renderWeeklySheet();
 }
 
@@ -697,75 +797,150 @@ document.addEventListener('keydown', event => {
 
 function renderWeeklySheet() {
   renderWeeklyCustomizationPanel();
-  const weekDates = getWeeklyDates(weeklyWeekStart);
+  const weekDates = getWeeklyDates(weeklyWeekStart, weeklyDayCount);
+  const calculationStart = getWeeklyMonday(weeklyWeekStart);
+  const leadingDayCount = (new Date(`${weeklyWeekStart}T00:00:00`).getDay() + 6) % 7;
+  const calculationDates = getWeeklyDates(calculationStart, leadingDayCount + weeklyDayCount);
+  const startDateInput = document.getElementById('weekly-range-start');
+  const dayCountInput = document.getElementById('weekly-range-days');
+  if (startDateInput) startDateInput.value = weeklyWeekStart;
+  if (dayCountInput) dayCountInput.value = String(weeklyDayCount);
   const weeklyItems = getWeeklyItems();
   const flattenedItems = weeklyItems.reduce((all, category) => all.concat(category.items), []);
-  const sales = getWeeklySales(weekDates, flattenedItems);
+  const calculationSales = getWeeklySales(calculationDates, flattenedItems);
+  const sales = new Map(flattenedItems.map(item => [
+    item.key,
+    (calculationSales.get(item.key) || Array(calculationDates.length).fill(0)).slice(leadingDayCount)
+  ]));
   const dailyTotals = getWeeklyDailyTotals(weekDates);
+  const inventoryByItem = new Map(flattenedItems.map(item => [
+    item.key,
+    getWeeklyDailyInventory(
+      calculationStart,
+      item,
+      calculationDates,
+      calculationSales.get(item.key) || Array(calculationDates.length).fill(0)
+    ).slice(leadingDayCount)
+  ]));
   const range = formatWeeklyRange(weekDates);
-  let stockChanged = false;
 
   document.getElementById('weekly-week-range').textContent = range;
-  const headerCells = weekDates.map((date, index) => {
+  const headerCells = weekDates.map(date => {
     const day = new Date(`${date}T00:00:00`);
-    return `<th class="weekly-day-column">${WEEKLY_DAY_LABELS[index]}<br><span>${day.getMonth() + 1}/${day.getDate()}</span></th>`;
+    const dayLabel = day.toLocaleDateString('en-US', { weekday: 'short' });
+    return `<th class="weekly-day-column">${dayLabel}<br><span>${day.getMonth() + 1}/${day.getDate()}</span></th>`;
   }).join('');
 
-  const categoryRows = weeklyItems.map(category => `
+  const weeklySalesRows = weeklyItems.map(category => `
     <tbody>
-      <tr class="weekly-category-row"><th colspan="11">${category.name}</th></tr>
+      <tr class="weekly-category-row"><th colspan="${weekDates.length + 2}">${esc(category.name)}</th></tr>
       ${category.items.map(item => {
-        const dailySales = sales.get(item.key) || Array(7).fill(0);
+        const dailySales = sales.get(item.key) || Array(weekDates.length).fill(0);
         const weeklySales = dailySales.reduce((sum, qty) => sum + qty, 0);
-        const stock = getWeeklyStockRecord(weeklyWeekStart, item.key);
-        if (updateWeeklyStockDerivedValues(weeklyWeekStart, item, weeklySales)) stockChanged = true;
-        const beginningStock = stock.beginningStock === undefined ? '' : String(stock.beginningStock);
-        const endingStock = stock.endingStock === undefined ? '' : String(stock.endingStock);
-        const beginningId = weeklyStockInputId(weeklyWeekStart, item.key, 'beginningStock');
-        const endingId = weeklyStockInputId(weeklyWeekStart, item.key, 'endingStock');
         return `
           <tr>
             <td class="weekly-item-name">${esc(item.name)}</td>
-            <td><input id="${beginningId}" class="weekly-stock-input" type="number" min="0" step="1" value="${esc(beginningStock)}" aria-label="Beginning stock for ${esc(item.name)}" oninput="updateWeeklyStock('${weeklyWeekStart}', '${item.key}', 'beginningStock', this.value)" /></td>
             ${dailySales.map(qty => `<td>${qty}</td>`).join('')}
             <td class="weekly-total-column weekly-item-week-total">${weeklySales}</td>
-            <td><input id="${endingId}" class="weekly-stock-input" type="number" step="1" value="${esc(endingStock)}" data-weekly-sales="${weeklySales}" aria-label="Ending stock for ${esc(item.name)}" oninput="updateWeeklyStock('${weeklyWeekStart}', '${item.key}', 'endingStock', this.value)" /></td>
           </tr>
         `;
       }).join('')}
     </tbody>
   `).join('');
 
+  const dailyInventoryTables = weekDates.map((date, dayIndex) => {
+    const day = new Date(`${date}T00:00:00`);
+    const dayLabel = day.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+    const categoryRows = weeklyItems.map(category => `
+      <tbody>
+        <tr class="weekly-category-row"><th colspan="7">${esc(category.name)}</th></tr>
+        ${category.items.map(item => {
+          const inventory = inventoryByItem.get(item.key)[dayIndex];
+          const dayStock = getWeeklyDayStockRecord(weeklyWeekStart, item.key, date);
+          const beginningValue = inventory.beginningManual
+            ? dayStock.beginningStock
+            : inventory.beginningStock === null ? '' : String(inventory.beginningStock);
+          const receivedValue = dayStock.receivedQty === undefined ? '' : String(dayStock.receivedQty);
+          const actualValue = dayStock.actualEndingStock === undefined ? '' : String(dayStock.actualEndingStock);
+          const beginningId = weeklyStockInputId(weeklyWeekStart, item.key, date, 'beginningStock');
+          const receivedId = weeklyStockInputId(weeklyWeekStart, item.key, date, 'receivedQty');
+          const actualId = weeklyStockInputId(weeklyWeekStart, item.key, date, 'actualEndingStock');
+          const variance = inventory.variance;
+          const varianceLabel = variance === null ? '—' : variance > 0 ? `+${variance}` : String(variance);
+          const varianceClass = variance === null
+            ? ''
+            : variance < 0 ? 'weekly-variance-shortage' : variance > 0 ? 'weekly-variance-surplus' : 'weekly-variance-balanced';
+          const onChange = field =>
+            `onchange="updateWeeklyStock('${weeklyWeekStart}', '${item.key}', '${date}', '${field}', this.value)"`;
+          return `
+            <tr>
+              <td class="weekly-item-name">${esc(item.name)}</td>
+              <td><input id="${beginningId}" class="weekly-stock-input" type="number" min="0" step="1" value="${esc(beginningValue)}" aria-label="${esc(dayLabel)} beginning stock for ${esc(item.name)}" ${onChange('beginningStock')} /></td>
+              <td><input id="${receivedId}" class="weekly-stock-input" type="number" min="0" step="1" value="${esc(receivedValue)}" aria-label="${esc(dayLabel)} received quantity for ${esc(item.name)}" ${onChange('receivedQty')} /></td>
+              <td>${inventory.sold}</td>
+              <td class="weekly-stock-derived">${inventory.expectedEndingStock === null ? '—' : inventory.expectedEndingStock}</td>
+              <td><input id="${actualId}" class="weekly-stock-input" type="number" min="0" step="1" value="${esc(actualValue)}" aria-label="${esc(dayLabel)} actual ending stock for ${esc(item.name)}" ${onChange('actualEndingStock')} /></td>
+              <td class="weekly-variance ${varianceClass}" aria-label="Kulang or subra for ${esc(item.name)}: ${esc(varianceLabel)}">${esc(varianceLabel)}</td>
+            </tr>
+          `;
+        }).join('')}
+      </tbody>
+    `).join('');
+
+    return `
+      <section class="weekly-daily-inventory">
+        <h3>${esc(dayLabel)}</h3>
+        <table class="weekly-table weekly-inventory-table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Beginning</th>
+              <th>Received</th>
+              <th>Sold<br>(Cash + Utang)</th>
+              <th>Expected<br>End</th>
+              <th>Counted<br>End</th>
+              <th>Kulang /<br>Subra</th>
+            </tr>
+          </thead>
+          ${categoryRows}
+        </table>
+      </section>
+    `;
+  }).join('');
+
   const weeklyCash = money(dailyTotals.reduce((sum, day) => sum + day.cash, 0));
   const weeklyDebt = money(dailyTotals.reduce((sum, day) => sum + day.debt, 0));
   document.getElementById('weekly-table-wrap').innerHTML = `
-    <table class="weekly-table">
+    <h3 class="weekly-section-title">Selected Range Sales Overview</h3>
+    <table class="weekly-table weekly-sales-table">
       <thead>
         <tr>
           <th rowspan="2">Item</th>
-          <th class="weekly-stock-column" rowspan="2">Beginning<br>Stock</th>
-          <th colspan="7">Sales</th>
-          <th class="weekly-total-column" rowspan="2">Weekly<br>Total Sold</th>
-          <th class="weekly-stock-column" rowspan="2">Ending<br>Stock</th>
+          <th colspan="${weekDates.length}">Sales</th>
+          <th class="weekly-total-column" rowspan="2">Range<br>Total Sold</th>
         </tr>
         <tr>${headerCells}</tr>
       </thead>
-      ${categoryRows}
+      ${weeklySalesRows}
       <tfoot>
         <tr class="weekly-summary-row weekly-summary-cash">
-          <th colspan="2">Cash Collected</th>
+          <th>Cash Collected</th>
           ${dailyTotals.map(day => `<td>${peso(day.cash)}</td>`).join('')}
           <td class="weekly-total-column">${peso(weeklyCash)}</td>
-          <td></td>
         </tr>
         <tr class="weekly-summary-row weekly-summary-debt">
-          <th colspan="2">Debt</th>
+          <th>Debt</th>
           ${dailyTotals.map(day => `<td>${peso(day.debt)}</td>`).join('')}
           <td class="weekly-total-column">${peso(weeklyDebt)}</td>
-          <td></td>
         </tr>
       </tfoot>
     </table>
+    <h3 class="weekly-section-title">Daily Inventory &amp; Variance</h3>
+    <p class="weekly-inventory-help">Sold includes item quantities from both Cash and Utang transactions. Expected end = beginning + received − sold. Kulang/Subra = counted end − expected end (negative = kulang, positive = subra). Beginning stock auto-carries the previous day’s counted end, or expected end if it was not counted. Enter a beginning count to override it; clear it to resume auto-carry.</p>
+    ${dailyInventoryTables}
   `;
-  if (stockChanged) saveWeeklyStockState();
+  if (weeklyStockMigrationChanged) {
+    weeklyStockMigrationChanged = false;
+    saveWeeklyStockState();
+  }
 }

@@ -205,6 +205,68 @@
       `;
     }
 
+    function renderDailyInventorySummary() {
+      const wrap = document.getElementById('daily-inventory-summary');
+      const weekStart = getWeeklyMonday(selectedDate);
+      const weekDates = getWeeklyDates(weekStart);
+      const dayIndex = weekDates.indexOf(selectedDate);
+      const categories = getWeeklyItems();
+      const items = categories.reduce((all, category) => all.concat(category.items), []);
+      const sales = getWeeklySales(weekDates, items);
+      const inventoryByItem = new Map(items.map(item => [
+        item.key,
+        getWeeklyDailyInventory(weekStart, item, weekDates, sales.get(item.key) || Array(7).fill(0))[dayIndex]
+      ]));
+      const displayCount = value => value === null || value === undefined || value === '' ? '—' : String(value);
+      const categoryRows = categories.map(category => `
+        <tbody>
+          <tr><th colspan="7">${esc(category.name)}</th></tr>
+          ${category.items.map(item => {
+            const inventory = inventoryByItem.get(item.key);
+            const variance = inventory.variance;
+            const varianceLabel = variance === null ? '—' : variance > 0 ? `+${variance}` : String(variance);
+            const varianceClass = variance === null
+              ? ''
+              : variance < 0 ? 'weekly-variance-shortage' : variance > 0 ? 'weekly-variance-surplus' : 'weekly-variance-balanced';
+            return `
+              <tr>
+                <td style="font-weight:700;">${esc(item.name)}</td>
+                <td class="num">${displayCount(inventory.beginningStock)}</td>
+                <td class="num">${Number(inventory.receivedQty) || 0}</td>
+                <td class="num">${inventory.sold}</td>
+                <td class="num">${displayCount(inventory.expectedEndingStock)}</td>
+                <td class="num">${displayCount(inventory.actualEndingStock)}</td>
+                <td class="num weekly-variance ${varianceClass}">${esc(varianceLabel)}</td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      `).join('');
+
+      wrap.innerHTML = `
+        <div class="daily-summary-table-wrap">
+          <table class="sum-table">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th class="num">Beginning</th>
+                <th class="num">Received</th>
+                <th class="num">Sold<br>Cash + Utang</th>
+                <th class="num">Expected End</th>
+                <th class="num">Counted End</th>
+                <th class="num">Kulang / Subra</th>
+              </tr>
+            </thead>
+            ${categoryRows}
+          </table>
+        </div>
+      `;
+      if (weeklyStockMigrationChanged) {
+        weeklyStockMigrationChanged = false;
+        saveWeeklyStockState();
+      }
+    }
+
     function renderActivity() {
       document.getElementById('act-date-label').textContent = selectedDate;
       document.getElementById('daily-summaries-date').textContent = `(${fmtDate(selectedDate)})`;
@@ -216,6 +278,7 @@
       const dayReturns = state.depositReturns.filter(r => r.date === selectedDate);
 
       renderPurchasedItemsSummary(dayTxns);
+      renderDailyInventorySummary();
       renderUtangBorrowersSummary(dayTxns, dayPays);
       renderDepositorSummary(dayTxns);
 
@@ -566,6 +629,10 @@ function renderAll() {
       if (typeof renderCourtPOS === 'function' &&
           !document.getElementById('view-court-pos').classList.contains('hidden')) {
         renderCourtPOS();
+      }
+      if (typeof renderCashLedger === 'function' &&
+          !document.getElementById('view-cash-ledger').classList.contains('hidden')) {
+        renderCashLedger();
       }
     }
 

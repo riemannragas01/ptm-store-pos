@@ -49,14 +49,16 @@ function getUtangInfo(txn) {
         'court-pos': document.getElementById('view-court-pos'),
         ledger: document.getElementById('view-ledger'),
         weekly: document.getElementById('view-weekly'),
-        breakdown: document.getElementById('view-breakdown')
+        breakdown: document.getElementById('view-breakdown'),
+        'cash-ledger': document.getElementById('view-cash-ledger')
       };
       const buttons = {
         pos: document.getElementById('btn-tab-pos'),
         'court-pos': document.getElementById('btn-tab-court-pos'),
         ledger: document.getElementById('btn-tab-ledger'),
         weekly: document.getElementById('btn-tab-weekly'),
-        breakdown: document.getElementById('btn-tab-breakdown')
+        breakdown: document.getElementById('btn-tab-breakdown'),
+        'cash-ledger': document.getElementById('btn-tab-cash-ledger')
       };
       const selectedView = views[view] ? view : 'pos';
       Object.keys(views).forEach(name => {
@@ -69,6 +71,7 @@ function getUtangInfo(txn) {
       if (selectedView === 'ledger') renderLedger();
       if (selectedView === 'weekly') renderWeeklySheet();
       if (selectedView === 'breakdown') renderBreakdown();
+      if (selectedView === 'cash-ledger') renderCashLedger();
     }
 
     function initializeResponsiveClientDetails() {

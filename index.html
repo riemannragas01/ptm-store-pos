@@ -55,6 +55,12 @@
           <div id="purchased-items-table-wrap"></div>
         </div>
 
+        <div class="purchased-box daily-summary-inventory">
+          <h3 style="font-size:0.82rem; font-weight:800; margin-bottom:0.25rem;">Daily Inventory &amp; Variance</h3>
+          <p style="font-size:0.68rem; color:var(--text-muted); margin-bottom:0.35rem;">Sold includes Cash and Utang. Expected end = beginning + received − sold. Record the counted ending stock in the Weekly Sheet to see kulang/subra.</p>
+          <div id="daily-inventory-summary"></div>
+        </div>
+
         <div class="purchased-box daily-summary-borrowers">
           <h3 style="font-size:0.82rem; font-weight:800; margin-bottom:0.25rem;">Summary of Utang Borrowers</h3>
           <div id="utang-borrowers-summary"></div>
@@ -165,7 +171,7 @@
         <input id="supabase-url" type="url" class="input" placeholder="https://your-project.supabase.co" autocomplete="url" />
         <label for="supabase-anon-key">Supabase anon / publishable key</label>
         <input id="supabase-anon-key" type="password" class="input" placeholder="Paste your public anon key" autocomplete="off" />
-        <p>Use only a public anon/publishable key, never a service-role key. Create the account in Supabase Auth, grant <code>authenticated</code> SELECT/INSERT/UPDATE, and restrict RLS to that user ID. Do not grant anon access. Add nullable <code>deleted_at</code> timestamp columns to all six tables.</p>
+        <p>Use only a public anon/publishable key, never a service-role key. Create the account in Supabase Auth, grant <code>authenticated</code> SELECT/INSERT/UPDATE, and restrict RLS to that user ID. Do not grant anon access. Add nullable <code>deleted_at</code> timestamp columns to all synced tables.</p>
         <div class="sync-settings-actions">
           <button type="button" onclick="saveSupabaseConfig()" class="btn btn-soft">Save Connection</button>
         </div>
@@ -186,6 +192,14 @@
           Import JSON
           <input type="file" accept=".json" onchange="importBackup(event)" class="hidden" />
         </label>
+      </div>
+      <div style="border:1px solid #fecdd3; border-radius:0.75rem; padding:0.75rem; margin:0.75rem 0;">
+        <h4 style="font-size:0.85rem; font-weight:800; margin-bottom:0.35rem;">Start fresh</h4>
+        <p style="font-size:0.72rem; color:var(--text-muted); margin-bottom:0.6rem;">
+          Clears sales, payments, deposits, court activity, ledger records, and weekly counts. Your Store Catalog is kept.
+          Cloud data is reset only when connected and signed in. Exported JSON/PDF files are not deleted. Export a backup first if needed.
+        </p>
+        <button type="button" onclick="resetAllOperationalData()" class="btn btn-danger w-full">Reset All Data (Keep Store Catalog)</button>
       </div>
       <p style="font-size:0.72rem; color:var(--text-muted); margin:0.75rem 0 0.4rem;">
         Save or import one selected day at a time. Choose the exact <strong>PTM/data/daily</strong> folder (not the PTM root). Day data is not saved to Downloads.
@@ -220,6 +234,7 @@
           </button>
           <button type="button" id="btn-tab-weekly" onclick="setView('weekly')" class="tab-btn">Weekly Sheet (PDF)</button>
           <button type="button" id="btn-tab-breakdown" onclick="setView('breakdown')" class="tab-btn">Breakdown &amp; Calculator</button>
+          <button type="button" id="btn-tab-cash-ledger" onclick="setView('cash-ledger')" class="tab-btn">Cash &amp; Ledger</button>
         </div>
         <span id="sync-status" class="sync-status" role="status" aria-live="polite">Local only</span>
         <button type="button" onclick="toggleBackupModal()" class="btn btn-soft" style="padding:0.4rem 0.65rem; font-size:0.75rem;">Backup</button>
@@ -553,12 +568,23 @@
       <div class="card weekly-controls">
         <div>
           <h2>Weekly Inventory &amp; Sales</h2>
-          <p>Sales and totals sync from saved POS records. Stock counts are saved by week.</p>
+          <p>Choose a start date and 1–31 days. Sales sync from POS records; stock counts are saved by date.</p>
+        </div>
+        <div class="weekly-range-picker">
+          <label>
+            <span>Start date</span>
+            <input id="weekly-range-start" type="date" class="input" required />
+          </label>
+          <label>
+            <span>Number of days</span>
+            <input id="weekly-range-days" type="number" min="1" max="31" step="1" value="7" class="input weekly-range-days-input" required />
+          </label>
+          <button type="button" onclick="applyWeeklyRange()" class="btn btn-primary">Show Range</button>
         </div>
         <div class="weekly-control-actions">
-          <button type="button" onclick="shiftWeeklyWeek(-7)" class="btn btn-soft">Prev Week</button>
+          <button type="button" onclick="shiftWeeklyRange(-1)" class="btn btn-soft">Previous Range</button>
           <button type="button" onclick="goToThisWeek()" class="btn btn-soft">This Week</button>
-          <button type="button" onclick="shiftWeeklyWeek(7)" class="btn btn-soft">Next Week</button>
+          <button type="button" onclick="shiftWeeklyRange(1)" class="btn btn-soft">Next Range</button>
           <button type="button" onclick="printWeeklySheet()" class="btn btn-primary">Print / Save as PDF</button>
         </div>
       </div>
@@ -674,6 +700,138 @@
         <div id="breakdown-calculator-results" class="breakdown-calculator-results"></div>
       </section>
     </div>
+
+    <!-- VIEW 5: CASH & LEDGER -->
+    <div id="view-cash-ledger" class="hidden cash-ledger-view">
+      <section class="card cash-ledger-controls">
+        <div class="cash-ledger-heading">
+          <div>
+            <h2>Cash &amp; Ledger</h2>
+            <p>Track cash movement, payables, purchases, and expenses.</p>
+          </div>
+        </div>
+        <div class="cash-ledger-filter-grid">
+          <label>
+            <span>Date filter</span>
+            <select id="cash-ledger-timeframe" class="input" onchange="updateCashLedgerTimeframe()">
+              <option value="dates">Select Multiple Dates</option>
+              <option value="weekly">Weekly (Mon–Sun)</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </label>
+          <div id="cash-ledger-date-picker" class="cash-ledger-date-picker">
+            <label for="cash-ledger-date">Add a date</label>
+            <div class="cash-ledger-date-add">
+              <input id="cash-ledger-date" type="date" class="input" />
+              <button type="button" class="btn btn-soft" onclick="addCashLedgerDate()">Add</button>
+            </div>
+            <div id="cash-ledger-selected-dates" class="cash-ledger-selected-dates" aria-live="polite"></div>
+          </div>
+          <label id="cash-ledger-week-field" hidden>
+            <span>Choose any date in the week</span>
+            <input id="cash-ledger-week-date" type="date" class="input" onchange="renderCashLedger()" />
+          </label>
+          <label id="cash-ledger-month-field" hidden>
+            <span>Month</span>
+            <input id="cash-ledger-month" type="month" class="input" onchange="renderCashLedger()" />
+          </label>
+        </div>
+        <p id="cash-ledger-period-label" class="cash-ledger-period-label"></p>
+      </section>
+
+      <section class="cash-ledger-summary-grid" aria-label="Cash summary">
+        <article class="card cash-ledger-summary-card store-cash-card">
+          <span>Store Cash on Hand</span>
+          <strong id="cash-ledger-store-cash">₱0.00</strong>
+          <small>Net cash movement across selected dates</small>
+        </article>
+        <article class="card cash-ledger-summary-card court-cash-card">
+          <span>Court Cash on Hand</span>
+          <strong id="cash-ledger-court-cash">₱0.00</strong>
+          <small>Net cash movement across selected dates</small>
+        </article>
+        <article class="card cash-ledger-summary-card combined-cash-card">
+          <span>Combined Total Cash on Hand</span>
+          <strong id="cash-ledger-combined-cash">₱0.00</strong>
+          <small>Store + Court</small>
+        </article>
+        <article class="card cash-ledger-summary-card payables-cash-card">
+          <span>Total Unpaid Payables</span>
+          <strong id="cash-ledger-unpaid-payables">₱0.00</strong>
+          <small>Open payables dated in selected period</small>
+        </article>
+        <article class="card cash-ledger-summary-card net-cash-card">
+          <span>Net Cash After Unpaid Payables</span>
+          <strong id="cash-ledger-net-cash">₱0.00</strong>
+          <small>Combined cash less open payables</small>
+        </article>
+      </section>
+
+      <section class="card cash-ledger-section">
+        <div class="cash-ledger-section-heading">
+          <div>
+            <h2>Payables (To Pay)</h2>
+            <p>Mark a payable paid when cash leaves the till. Avoid logging the same payment again below.</p>
+          </div>
+        </div>
+        <form id="cash-ledger-payable-form" class="cash-ledger-form cash-ledger-payable-form" onsubmit="addCashPayable(event)">
+          <label><span>Date</span><input id="cash-payable-date" type="date" class="input" required /></label>
+          <label class="cash-ledger-description-field"><span>Supplier / Description</span><input id="cash-payable-description" type="text" class="input" placeholder="Gomi, Camp, 1.5 Royal..." maxlength="120" required /></label>
+          <label><span>Source</span><select id="cash-payable-source" class="input"><option>Store</option><option>Court</option></select></label>
+          <label><span>Amount (₱)</span><input id="cash-payable-amount" type="number" class="input" min="0.01" step="0.01" required /></label>
+          <button type="submit" class="btn btn-primary">Add Payable</button>
+        </form>
+        <div class="cash-ledger-list-section">
+          <h3>Active Payables</h3>
+          <div id="cash-ledger-active-payables"></div>
+        </div>
+        <div class="cash-ledger-list-section">
+          <h3>Paid / Settled</h3>
+          <div id="cash-ledger-paid-payables"></div>
+        </div>
+      </section>
+
+      <section class="card cash-ledger-section">
+        <div class="cash-ledger-section-heading">
+          <div>
+            <h2>Purchased Orders &amp; Expenses</h2>
+            <p>These entries are treated as cash already paid and are deducted on their entry date.</p>
+          </div>
+        </div>
+        <form id="cash-ledger-entry-form" class="cash-ledger-form cash-ledger-entry-form" onsubmit="addCashLedgerEntry(event)">
+          <label><span>Date</span><input id="cash-entry-date" type="date" class="input" required /></label>
+          <label class="cash-ledger-description-field"><span>Item / Description</span><input id="cash-entry-description" type="text" class="input" placeholder="Chiller, Wristband, Restock - Daday..." maxlength="120" required /></label>
+          <label><span>Category</span><select id="cash-entry-category" class="input"><option value="restock">Restock / Purchased Order</option><option value="expense">Store/Court Expense</option></select></label>
+          <label><span>Source</span><select id="cash-entry-source" class="input"><option>Store</option><option>Court</option></select></label>
+          <label><span>Amount (₱)</span><input id="cash-entry-amount" type="number" class="input" min="0.01" step="0.01" required /></label>
+          <button type="submit" class="btn btn-primary">Add Entry</button>
+        </form>
+        <div class="cash-ledger-expense-totals">
+          <div><span>Total Purchased Orders</span><strong id="cash-ledger-restock-total">₱0.00</strong></div>
+          <div><span>Total Expenses</span><strong id="cash-ledger-expense-total">₱0.00</strong></div>
+          <div><span>Combined Total</span><strong id="cash-ledger-entry-total">₱0.00</strong></div>
+        </div>
+        <div id="cash-ledger-entries-list" class="cash-ledger-entry-list"></div>
+      </section>
+
+      <section class="card cash-ledger-section">
+        <div class="cash-ledger-section-heading">
+          <div>
+            <h2>Manual Starting Cash / Cash Count Adjustment</h2>
+            <p>Add or subtract a dated cash count adjustment; it only applies when that date is selected.</p>
+          </div>
+        </div>
+        <form id="cash-ledger-adjustment-form" class="cash-ledger-form cash-ledger-adjustment-form" onsubmit="addCashAdjustment(event)">
+          <label><span>Date</span><input id="cash-adjustment-date" type="date" class="input" required /></label>
+          <label class="cash-ledger-description-field"><span>Description</span><input id="cash-adjustment-description" type="text" class="input" placeholder="Starting cash / cash count" maxlength="120" required /></label>
+          <label><span>Source</span><select id="cash-adjustment-source" class="input"><option>Store</option><option>Court</option></select></label>
+          <label><span>Adjustment</span><select id="cash-adjustment-direction" class="input"><option value="add">Add cash</option><option value="subtract">Subtract cash</option></select></label>
+          <label><span>Amount (₱)</span><input id="cash-adjustment-amount" type="number" class="input" min="0.01" step="0.01" required /></label>
+          <button type="submit" class="btn btn-primary">Add Adjustment</button>
+        </form>
+        <div id="cash-ledger-adjustments-list" class="cash-ledger-entry-list"></div>
+      </section>
+    </div>
   </div>
 
   <div id="court-pay-modal" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="court-pay-title">
@@ -704,10 +862,11 @@
   <script src="js/storage.js"></script>
   <script src="js/catalog.js"></script>
   <script src="js/pos.js"></script>
-  <script src="js/calendar.js"></script>
   <script src="js/weekly.js"></script>
+  <script src="js/calendar.js"></script>
   <script src="js/court-pos.js"></script>
   <script src="js/breakdown.js"></script>
+  <script src="js/ledger.js"></script>
   <script>
     startCloudSync();
     window.addEventListener('load', startCloudSync);

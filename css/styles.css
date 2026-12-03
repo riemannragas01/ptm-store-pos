@@ -1587,6 +1587,31 @@
       justify-content: flex-end;
     }
 
+    .weekly-range-picker {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 0.45rem;
+    }
+
+    .weekly-range-picker label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+
+    .weekly-range-picker .input {
+      min-height: 2.5rem;
+      padding: 0.45rem 0.55rem;
+      font-size: 0.75rem;
+    }
+
+    .weekly-range-days-input {
+      width: 5.5rem;
+    }
+
     .weekly-customizer {
       padding: 0.9rem;
     }
@@ -1836,6 +1861,31 @@
       -webkit-overflow-scrolling: touch;
     }
 
+    .weekly-section-title {
+      margin: 0.9rem 0 0.4rem;
+      font-size: 0.9rem;
+      font-weight: 900;
+    }
+
+    .weekly-inventory-help {
+      margin-bottom: 0.5rem;
+      color: var(--text-muted);
+      font-size: 0.7rem;
+    }
+
+    .weekly-daily-inventory {
+      margin-top: 0.75rem;
+      break-inside: avoid;
+    }
+
+    .weekly-daily-inventory h3 {
+      margin-bottom: 0.25rem;
+      padding: 0.35rem 0.45rem;
+      background: var(--surface-alt);
+      font-size: 0.78rem;
+      font-weight: 900;
+    }
+
     .weekly-table {
       width: 100%;
       border-collapse: collapse;
@@ -1922,6 +1972,28 @@
       border-radius: 0.25rem;
       text-align: center;
       font-size: 0.68rem;
+    }
+
+    .weekly-stock-derived {
+      font-weight: 800;
+    }
+
+    .weekly-variance {
+      font-weight: 900;
+    }
+
+    .weekly-variance-shortage {
+      background: var(--rose-soft);
+      color: var(--rose);
+    }
+
+    .weekly-variance-surplus {
+      background: var(--emerald-soft);
+      color: #065f46;
+    }
+
+    .weekly-variance-balanced {
+      color: var(--text-muted);
     }
 
     .weekly-summary-row th,
@@ -2157,6 +2229,10 @@
       .weekly-table {
         min-width: 720px;
         font-size: 0.75rem;
+      }
+
+      .weekly-inventory-table {
+        min-width: 0;
       }
 
       .weekly-table th,
@@ -3300,6 +3376,398 @@
       }
     }
 
+    .cash-ledger-view {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      min-width: 0;
+    }
+
+    .cash-ledger-heading h2,
+    .cash-ledger-section-heading h2 {
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .cash-ledger-heading p,
+    .cash-ledger-section-heading p {
+      margin-top: 0.2rem;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+    }
+
+    .cash-ledger-filter-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.65rem;
+      margin-top: 0.75rem;
+    }
+
+    .cash-ledger-filter-grid > label,
+    .cash-ledger-date-picker > label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      min-width: 0;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+
+    .cash-ledger-filter-grid [hidden],
+    .cash-ledger-date-picker[hidden] {
+      display: none !important;
+    }
+
+    .cash-ledger-date-picker {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.3rem;
+      min-width: 0;
+    }
+
+    .cash-ledger-date-add {
+      display: flex;
+      gap: 0.4rem;
+      min-width: 0;
+    }
+
+    .cash-ledger-date-add .input {
+      min-width: 0;
+    }
+
+    .cash-ledger-date-add .btn {
+      flex: 0 0 auto;
+      min-height: 2.5rem;
+    }
+
+    .cash-ledger-selected-dates {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      grid-column: 1 / -1;
+    }
+
+    .cash-ledger-date-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.25rem 0.35rem 0.25rem 0.6rem;
+      border: 1px solid var(--primary);
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+
+    .cash-ledger-date-chip button {
+      display: inline-grid;
+      width: 1.3rem;
+      height: 1.3rem;
+      place-items: center;
+      border: 0;
+      border-radius: 50%;
+      background: var(--surface);
+      color: var(--primary);
+      cursor: pointer;
+    }
+
+    .cash-ledger-period-label {
+      margin-top: 0.55rem;
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      overflow-wrap: anywhere;
+    }
+
+    .cash-ledger-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.65rem;
+    }
+
+    .cash-ledger-summary-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      min-width: 0;
+      border-top: 3px solid var(--primary);
+    }
+
+    .cash-ledger-summary-card > span {
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+
+    .cash-ledger-summary-card > strong {
+      font-size: 1.05rem;
+      overflow-wrap: anywhere;
+    }
+
+    .cash-ledger-summary-card > small {
+      color: var(--text-muted);
+      font-size: 0.64rem;
+    }
+
+    .store-cash-card { border-top-color: var(--primary); }
+    .court-cash-card { border-top-color: var(--sky); }
+    .combined-cash-card {
+      border-top-color: var(--emerald);
+      background: var(--emerald-soft);
+    }
+    .combined-cash-card > strong,
+    .net-cash-card > strong { color: var(--emerald); }
+    .payables-cash-card { border-top-color: var(--rose); }
+    .net-cash-card {
+      border-top-color: var(--emerald);
+      background: var(--emerald-soft);
+    }
+
+    .cash-ledger-section {
+      min-width: 0;
+    }
+
+    .cash-ledger-section-heading {
+      margin-bottom: 0.75rem;
+    }
+
+    .cash-ledger-form {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      align-items: end;
+      gap: 0.55rem;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      background: var(--bg);
+    }
+
+    .cash-ledger-form > label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      min-width: 0;
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+
+    .cash-ledger-description-field {
+      grid-column: span 2;
+    }
+
+    .cash-ledger-form .input {
+      min-width: 0;
+      padding: 0.45rem 0.55rem;
+      font-size: 0.75rem;
+    }
+
+    .cash-ledger-form > .btn {
+      min-height: 2.55rem;
+      padding: 0.45rem 0.55rem;
+      font-size: 0.72rem;
+    }
+
+    .cash-ledger-list-section {
+      margin-top: 0.9rem;
+    }
+
+    .cash-ledger-list-section h3 {
+      margin-bottom: 0.45rem;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .cash-ledger-row {
+      display: grid;
+      grid-template-columns: 2rem minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 0.55rem;
+      min-width: 0;
+      padding: 0.6rem 0.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cash-ledger-row:last-child {
+      border-bottom: 0;
+    }
+
+    .cash-ledger-check {
+      display: grid;
+      width: 2rem;
+      height: 2rem;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .cash-ledger-check input {
+      width: 1.15rem;
+      height: 1.15rem;
+      accent-color: var(--emerald);
+    }
+
+    .cash-ledger-row-details {
+      display: flex;
+      flex-direction: column;
+      gap: 0.12rem;
+      min-width: 0;
+    }
+
+    .cash-ledger-description {
+      overflow-wrap: anywhere;
+    }
+
+    .cash-ledger-row-details > span {
+      color: var(--text-muted);
+      font-size: 0.66rem;
+    }
+
+    .cash-ledger-row-amount {
+      white-space: nowrap;
+      font-size: 0.8rem;
+    }
+
+    .cash-ledger-paid-date,
+    .cash-ledger-outflow { color: var(--rose) !important; }
+
+    .cash-ledger-row.is-paid .cash-ledger-description,
+    .cash-ledger-row.is-paid .cash-ledger-row-amount {
+      color: var(--text-muted);
+      text-decoration: line-through;
+    }
+
+    .cash-ledger-empty {
+      padding: 0.45rem 0;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+    }
+
+    .cash-ledger-expense-totals {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.55rem;
+      margin: 0.75rem 0;
+    }
+
+    .cash-ledger-expense-totals > div {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.4rem;
+      min-width: 0;
+      padding: 0.6rem;
+      border-radius: 0.65rem;
+      background: var(--bg);
+    }
+
+    .cash-ledger-expense-totals span {
+      color: var(--text-muted);
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+
+    .cash-ledger-expense-totals strong {
+      white-space: nowrap;
+      font-size: 0.8rem;
+    }
+
+    .cash-ledger-entry-list {
+      min-width: 0;
+    }
+
+    .cash-ledger-simple-row {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+    }
+
+    @media (max-width: 1023px) {
+      .cash-ledger-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .cash-ledger-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .cash-ledger-description-field {
+        grid-column: 1 / -1;
+      }
+
+      .cash-ledger-form > .btn {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .cash-ledger-view {
+        gap: 0.7rem;
+      }
+
+      .cash-ledger-view > .card {
+        padding: 0.75rem;
+      }
+
+      .cash-ledger-filter-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.45rem;
+        margin-top: 0.55rem;
+      }
+
+      .cash-ledger-date-picker {
+        grid-column: 1 / -1;
+      }
+
+      .cash-ledger-summary-grid {
+        gap: 0.45rem;
+      }
+
+      .cash-ledger-summary-card {
+        padding: 0.7rem;
+      }
+
+      .cash-ledger-summary-card > span {
+        font-size: 0.65rem;
+      }
+
+      .cash-ledger-summary-card > strong {
+        font-size: 0.92rem;
+      }
+
+      .cash-ledger-summary-card > small {
+        font-size: 0.6rem;
+      }
+
+      .cash-ledger-form {
+        gap: 0.45rem;
+        padding: 0.55rem;
+      }
+
+      .cash-ledger-row {
+        grid-template-columns: 1.65rem minmax(0, 1fr) auto;
+        gap: 0.35rem;
+      }
+
+      .cash-ledger-row > .mini-btn {
+        grid-column: 2 / -1;
+        justify-self: end;
+      }
+
+      .cash-ledger-simple-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+
+      .cash-ledger-simple-row > .mini-btn {
+        grid-column: 1 / -1;
+      }
+
+      .cash-ledger-expense-totals {
+        grid-template-columns: 1fr;
+        gap: 0.35rem;
+      }
+
+      .cash-ledger-expense-totals > div {
+        padding: 0.5rem 0.6rem;
+      }
+    }
+
     @media print {
       @page {
         margin: 8mm;
@@ -3447,10 +3915,20 @@
       .weekly-table .weekly-category-row th,
       .weekly-table .weekly-total-column,
       .weekly-summary-row th,
-      .weekly-summary-row td {
+      .weekly-summary-row td,
+      .weekly-daily-inventory h3 {
         background: #eee !important;
         print-color-adjust: exact;
         -webkit-print-color-adjust: exact;
+      }
+
+      .weekly-section-title {
+        margin-top: 0.5rem;
+        font-size: 9pt;
+      }
+
+      .weekly-inventory-help {
+        font-size: 7pt;
       }
 
       .weekly-stock-input {
