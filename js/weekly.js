@@ -8,18 +8,20 @@ const WEEKLY_STANDARD_CATEGORIES = [
     items: [
       { name: 'C2', aliases: ['C2solo', 'C2 Solo'] },
       { name: 'Chuckie' },
+      { name: 'BOOST', aliases: ['Boost'] },
       { name: 'Coke 1.5', aliases: ['Coke 1.5L'] },
       { name: 'Coke Mismo' },
       { name: 'Coke Zero Can' },
       { name: 'Del Monte 4S Can', aliases: ['Delmonte 4S Can'] },
       { name: 'Del Monte Fiber Can', aliases: ['Delmonte Fiber Can'] },
       { name: 'Dutchmill', aliases: ['Dutch Mill', 'Dutchmilk'] },
-      { name: 'Jack Daniels Coke Can' },
+      { name: 'Jack dan Coke Can', aliases: ['Jack Daniels Coke Can', 'Jack Daniel Coke Can', 'Jack daniels Coke Can'] },
       { name: 'Kopiko Lucky Day' },
       { name: 'Mogu-mogu' },
       { name: 'Nature Spring 1L', aliases: ["Nature's Spring 1L", 'Natures Spring 1L'] },
       { name: 'Pocari 500 mL', aliases: ['Pocari 500ML', 'Pocari 500 Ml'] },
-      { name: 'Red Horse Grande' },
+      { name: 'Red Horse 1L', aliases: ['Red Horse Grande', 'Redhorse 1L'] },
+      { name: 'Royal 1.5L', aliases: ['Royal 1.5 L', 'Royal 1.5L'] },
       { name: 'San Mig Flavored Can' },
       { name: 'San Mig Light Bottle' },
       { name: 'Smirnoff Mule Bottle' },
@@ -723,10 +725,15 @@ function getWeeklyDailyInventory(weekStart, item, weekDates, dailySales) {
         : previousActual !== null ? previousActual : previousExpected;
     const receivedQty = parseStockCount(stock.receivedQty) || 0;
     const sold = Number(dailySales[index]) || 0;
+    const storageRoomStock = parseStockCount(getWeeklyStorageRoomStock(item.key));
     const expectedEndingStock = beginningStock === null
       ? null
       : beginningStock + receivedQty - sold;
+    const totalStock = beginningStock === null || storageRoomStock === null
+      ? null
+      : storageRoomStock + beginningStock + receivedQty;
     const actualEndingStock = parseStockCount(stock.actualEndingStock);
+    const totalEndingStock = totalStock === null ? null : totalStock - sold;
     const variance = actualEndingStock === null || expectedEndingStock === null
       ? null
       : actualEndingStock - expectedEndingStock;
@@ -739,6 +746,8 @@ function getWeeklyDailyInventory(weekStart, item, weekDates, dailySales) {
       receivedQty: stock.receivedQty,
       sold,
       expectedEndingStock,
+      totalStock,
+      totalEndingStock,
       actualEndingStock,
       variance
     };
@@ -755,6 +764,32 @@ function updateWeeklyStock(weekStart, itemKey, date, field, value) {
   }
 
   const stock = getWeeklyDayStockRecord(weekStart, itemKey, date);
+  let storageRoomQty;
+  if (field === 'receivedQty') {
+    const previousReceivedQty = parseStockCount(stock.receivedQty) || 0;
+    const nextReceivedQty = parseStockCount(value) || 0;
+    const receivedDifference = nextReceivedQty - previousReceivedQty;
+    if (receivedDifference > 0) {
+      storageRoomQty = parseStockCount(getWeeklyStorageRoomStock(itemKey));
+      if (storageRoomQty === null) {
+        showToast('Enter the storage-room Stocks quantity before receiving items.');
+        renderWeeklySheet();
+        return;
+      }
+      if (receivedDifference > storageRoomQty) {
+        showToast(`Only ${storageRoomQty} item${storageRoomQty === 1 ? '' : 's'} available in Stocks.`);
+        renderWeeklySheet();
+        return;
+      }
+      setWeeklyStorageRoomStock(itemKey, String(storageRoomQty - receivedDifference));
+    } else if (receivedDifference < 0) {
+      storageRoomQty = parseStockCount(getWeeklyStorageRoomStock(itemKey));
+      if (storageRoomQty !== null) {
+        setWeeklyStorageRoomStock(itemKey, String(storageRoomQty - receivedDifference));
+      }
+    }
+  }
+
   if (field === 'beginningStock') {
     stock.beginningStock = value;
     stock.beginningManual = value !== '';
@@ -767,13 +802,7 @@ function updateWeeklyStock(weekStart, itemKey, date, field, value) {
   renderWeeklySheet();
 }
 
-function updateWeeklyStorageStock(itemKey, value) {
-  if (value !== '' && (!Number.isInteger(Number(value)) || Number(value) < 0)) {
-    showToast('Enter a whole number of zero or more.');
-    renderWeeklySheet();
-    return;
-  }
-
+function setWeeklyStorageRoomStock(itemKey, value) {
   const updatedAt = new Date().toISOString();
   const weekKeys = new Set([...Object.keys(weeklyStockState), getWeeklyMonday(weeklyWeekStart)]);
   weekKeys.forEach(weekStart => {
@@ -781,6 +810,16 @@ function updateWeeklyStorageStock(itemKey, value) {
     stock.storageRoomQty = value;
     stock.storageRoomUpdatedAt = updatedAt;
   });
+}
+
+function updateWeeklyStorageStock(itemKey, value) {
+  if (value !== '' && (!Number.isInteger(Number(value)) || Number(value) < 0)) {
+    showToast('Enter a whole number of zero or more.');
+    renderWeeklySheet();
+    return;
+  }
+
+  setWeeklyStorageRoomStock(itemKey, value);
   saveWeeklyStockState();
   renderWeeklySheet();
 }
@@ -903,15 +942,28 @@ function renderWeeklySheet() {
 
   const weeklySalesRows = weeklyItems.map(category => `
     <tbody>
-      <tr class="weekly-category-row"><th colspan="${weekDates.length + 2}">${esc(category.name)}</th></tr>
+      <tr class="weekly-category-row"><th colspan="${weekDates.length + 4}">${esc(category.name)}</th></tr>
       ${category.items.map(item => {
         const dailySales = sales.get(item.key) || Array(weekDates.length).fill(0);
         const weeklySales = dailySales.reduce((sum, qty) => sum + qty, 0);
+        const rangeInventory = inventoryByItem.get(item.key);
+        const beginningStock = rangeInventory.length ? rangeInventory[0].beginningStock : null;
+        const storageRoomStock = parseStockCount(getWeeklyStorageRoomStock(item.key));
+        const received = rangeInventory.reduce(
+          (sum, day) => sum + (parseStockCount(day.receivedQty) || 0),
+          0
+        );
+        const totalStock = beginningStock === null || storageRoomStock === null
+          ? null
+          : storageRoomStock + beginningStock + received;
+        const endingStock = totalStock === null ? null : totalStock - weeklySales;
         return `
           <tr>
             <td class="weekly-item-name">${esc(item.name)}</td>
+            <td class="weekly-stock-derived">${totalStock === null ? '—' : totalStock}</td>
             ${dailySales.map(qty => `<td>${qty}</td>`).join('')}
             <td class="weekly-total-column weekly-item-week-total">${weeklySales}</td>
+            <td class="weekly-stock-derived">${endingStock === null ? '—' : endingStock}</td>
           </tr>
         `;
       }).join('')}
@@ -927,7 +979,7 @@ function renderWeeklySheet() {
   });
   const inventoryCategoryRows = weeklyItems.map(category => `
       <tbody>
-        <tr class="weekly-category-row"><th colspan="8">${esc(category.name)}</th></tr>
+        <tr class="weekly-category-row"><th colspan="10">${esc(category.name)}</th></tr>
         ${category.items.map(item => {
           const inventory = inventoryByItem.get(item.key)[inventoryDayIndex];
           const dayStock = getWeeklyDayStockRecord(weeklyWeekStart, item.key, inventoryDate);
@@ -956,6 +1008,8 @@ function renderWeeklySheet() {
               <td><input id="${receivedId}" class="weekly-stock-input" type="number" min="0" step="1" value="${esc(receivedValue)}" aria-label="${esc(inventoryDayLabel)} received quantity for ${esc(item.name)}" ${onChange('receivedQty')} /></td>
               <td>${inventory.sold}</td>
               <td class="weekly-stock-derived">${inventory.expectedEndingStock === null ? '—' : inventory.expectedEndingStock}</td>
+              <td class="weekly-stock-derived">${inventory.totalStock === null ? '—' : inventory.totalStock}</td>
+              <td class="weekly-stock-derived">${inventory.totalEndingStock === null ? '—' : inventory.totalEndingStock}</td>
               <td><input id="${actualId}" class="weekly-stock-input" type="number" min="0" step="1" value="${esc(actualValue)}" aria-label="${esc(inventoryDayLabel)} actual ending stock for ${esc(item.name)}" ${onChange('actualEndingStock')} /></td>
               <td class="weekly-variance ${varianceClass}" aria-label="Kulang or subra for ${esc(item.name)}: ${esc(varianceLabel)}">${esc(varianceLabel)}</td>
             </tr>
@@ -973,6 +1027,8 @@ function renderWeeklySheet() {
           <th>Received</th>
           <th>Sold<br>(Cash + Utang)</th>
           <th>Expected<br>End</th>
+          <th>Total<br>Stock</th>
+          <th>End<br>Stock</th>
           <th>Counted<br>End</th>
           <th>Kulang /<br>Subra</th>
         </tr>
@@ -989,8 +1045,10 @@ function renderWeeklySheet() {
       <thead>
         <tr>
           <th rowspan="2">Item</th>
+          <th rowspan="2">Beginning<br>Stock</th>
           <th colspan="${weekDates.length}">Sales</th>
           <th class="weekly-total-column" rowspan="2">Range<br>Total Sold</th>
+          <th rowspan="2">End<br>Stock</th>
         </tr>
         <tr>${headerCells}</tr>
       </thead>
@@ -998,13 +1056,17 @@ function renderWeeklySheet() {
       <tfoot>
         <tr class="weekly-summary-row weekly-summary-cash">
           <th>Cash Collected</th>
+          <td></td>
           ${dailyTotals.map(day => `<td>${peso(day.cash)}</td>`).join('')}
           <td class="weekly-total-column">${peso(weeklyCash)}</td>
+          <td></td>
         </tr>
         <tr class="weekly-summary-row weekly-summary-debt">
           <th>Debt</th>
+          <td></td>
           ${dailyTotals.map(day => `<td>${peso(day.debt)}</td>`).join('')}
           <td class="weekly-total-column">${peso(weeklyDebt)}</td>
+          <td></td>
         </tr>
       </tfoot>
     </table>
@@ -1013,7 +1075,8 @@ function renderWeeklySheet() {
       <span>Sold includes item quantities from both Cash and Utang transactions.</span>
       <span>Expected end = beginning + received − sold. Kulang/Subra = counted end − expected end (negative = kulang, positive = subra).</span>
       <span>Beginning stock auto-carries the previous day’s counted end, or expected end if it was not counted. Enter a beginning count to override it; clear it to resume auto-carry.</span>
-      <span>Stocks shows the saved storage-room quantity for each item and is separate from daily inventory counts.</span>
+      <span>The printable Beginning Stock column includes current Stocks + the first day's Beginning + Received over the selected range. End Stock = Beginning Stock − Sold over the range.</span>
+      <span>Total Stock = current Stocks + Beginning + Received. End Stock = Total Stock − Sold. Stocks shows the saved current storage-room quantity; increasing Received deducts from it, while edits or clearing adjust it by the difference.</span>
       <span>Checkmarks are temporary and clear when you reload; they are not saved with inventory.</span>
     </p>
     <div class="weekly-inventory-day-nav">

@@ -220,7 +220,7 @@
       const displayCount = value => value === null || value === undefined || value === '' ? '—' : String(value);
       const categoryRows = categories.map(category => `
         <tbody>
-          <tr><th colspan="7">${esc(category.name)}</th></tr>
+          <tr><th colspan="10">${esc(category.name)}</th></tr>
           ${category.items.map(item => {
             const inventory = inventoryByItem.get(item.key);
             const variance = inventory.variance;
@@ -231,10 +231,13 @@
             return `
               <tr>
                 <td style="font-weight:700;">${esc(item.name)}</td>
+                <td class="num">${displayCount(getWeeklyStorageRoomStock(item.key))}</td>
                 <td class="num">${displayCount(inventory.beginningStock)}</td>
                 <td class="num">${Number(inventory.receivedQty) || 0}</td>
                 <td class="num">${inventory.sold}</td>
                 <td class="num">${displayCount(inventory.expectedEndingStock)}</td>
+                <td class="num">${displayCount(inventory.totalStock)}</td>
+                <td class="num">${displayCount(inventory.totalEndingStock)}</td>
                 <td class="num">${displayCount(inventory.actualEndingStock)}</td>
                 <td class="num weekly-variance ${varianceClass}">${esc(varianceLabel)}</td>
               </tr>
@@ -249,10 +252,13 @@
             <thead>
               <tr>
                 <th>Item</th>
+                <th class="num">Stocks</th>
                 <th class="num">Beginning</th>
                 <th class="num">Received</th>
                 <th class="num">Sold<br>Cash + Utang</th>
                 <th class="num">Expected End</th>
+                <th class="num">Total Stock</th>
+                <th class="num">End Stock</th>
                 <th class="num">Counted End</th>
                 <th class="num">Kulang / Subra</th>
               </tr>

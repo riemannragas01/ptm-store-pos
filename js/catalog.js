@@ -1,10 +1,20 @@
 // PTM Store POS Tracker catalog, clients, and deposit management.
 
 const ITEM_NAME_ALIASES = new Map([
-  ['dutchmilk', 'dutchmill']
+  ['dutchmilk', 'dutchmill'],
+  ['jackdanielscokecan', 'jackdancokecan'],
+  ['jackdanielcokecan', 'jackdancokecan'],
+  ['redhorsegrande', 'redhorse1l'],
+  ['royal1.5l', 'royal1.5l']
 ]);
 const ITEM_CANONICAL_NAMES = new Map([
-  ['dutchmill', 'Dutchmill']
+  ['dutchmill', 'Dutchmill'],
+  ['jackdancokecan', 'Jack dan Coke Can'],
+  ['jackdanielscokecan', 'Jack dan Coke Can'],
+  ['jackdanielcokecan', 'Jack dan Coke Can'],
+  ['redhorse1l', 'Red Horse 1L'],
+  ['redhorsegrande', 'Red Horse 1L'],
+  ['royal1.5l', 'Royal 1.5L']
 ]);
 const CATALOG_CATEGORIES = ['Court / Pickleball', 'Food', 'Drinks', 'Ice Cream', 'Others'];
 
