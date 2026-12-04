@@ -1,5 +1,6 @@
 // PTM Store POS Tracker cart, checkout, Utang payments, and ledger.
 
+const ACTIVE_VIEW_KEY = 'ptm_store_active_view_v1';
 let selectedUtangBorrowers = new Set();
 
 function getUtangInfo(txn) {
@@ -61,6 +62,12 @@ function getUtangInfo(txn) {
         'cash-ledger': document.getElementById('btn-tab-cash-ledger')
       };
       const selectedView = views[view] ? view : 'pos';
+      try {
+        window.localStorage.setItem(ACTIVE_VIEW_KEY, selectedView);
+      } catch (error) {
+        console.error('Could not save the selected app page:', error);
+        showToast('Could not remember the selected page in this browser.');
+      }
       Object.keys(views).forEach(name => {
         views[name].classList.toggle('hidden', name !== selectedView);
         buttons[name].classList.toggle('active', name === selectedView);
@@ -72,6 +79,16 @@ function getUtangInfo(txn) {
       if (selectedView === 'weekly') renderWeeklySheet();
       if (selectedView === 'breakdown') renderBreakdown();
       if (selectedView === 'cash-ledger') renderCashLedger();
+    }
+
+    function getSavedView() {
+      try {
+        return window.localStorage.getItem(ACTIVE_VIEW_KEY) || 'pos';
+      } catch (error) {
+        console.error('Could not load the selected app page:', error);
+        showToast('Could not restore the last page in this browser.');
+        return 'pos';
+      }
     }
 
     function initializeResponsiveClientDetails() {

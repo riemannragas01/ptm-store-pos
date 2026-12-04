@@ -135,8 +135,8 @@
           itemSummary.line = money(itemSummary.line + line);
         });
       });
-      const totalMoney = money(totalAmt - dayUtang + paymentsFromEarlierUtangs);
-
+      const totalSalesMoney = money(totalAmt - dayUtang + paymentsFromEarlierUtangs);
+      const totalCash = money(totalSalesMoney - onlinePayment);
       document.getElementById('sum-items-units').textContent = `${units} unit${units === 1 ? '' : 's'}`;
 
       const rows = Array.from(map.values()).map(item => ({
@@ -150,12 +150,11 @@
         wrap.innerHTML = `
           <p style="font-size:0.72rem; color:var(--text-muted); padding:0.5rem 0;">No purchased items on this date.</p>
           <div class="sum-total-bar" style="background:var(--sky-soft); color:#075985;"><span>Total Online Payment</span><span>${peso(onlinePayment)}</span></div>
+          <div class="sum-total-bar"><span>Total Cash</span><span>${peso(totalCash)}</span></div>
           ${totalUtangPaid > 0
             ? `<div class="sum-total-bar" style="background:var(--emerald-soft); color:var(--emerald);"><span>Previous Utang Paid</span><span>${peso(totalUtangPaid)}</span></div>`
             : ''}
-          ${totalUtangPaid > 0
-            ? `<div class="sum-total-bar" style="background:var(--emerald-soft); color:var(--emerald);"><span>Total Money</span><span>${peso(totalUtangPaid)}</span></div>`
-            : ''}
+          <div class="sum-total-bar" style="background:var(--emerald-soft); color:var(--emerald);"><span>Total Sales Money (Cash + Online)</span><span>${peso(totalSalesMoney)}</span></div>
         `;
         return;
       }
@@ -199,6 +198,10 @@
           <span>Total Online Payment</span>
           <span>${peso(onlinePayment)}</span>
         </div>
+        <div class="sum-total-bar">
+          <span>Total Cash</span>
+          <span>${peso(totalCash)}</span>
+        </div>
         ${totalUtangPaid > 0 ? `
         <div class="sum-total-bar" style="background:var(--emerald-soft); color:var(--emerald);">
           <span>Previous Utang Paid</span>
@@ -206,8 +209,8 @@
         </div>
         ` : ''}
         <div class="sum-total-bar" style="background:var(--emerald-soft); color:var(--emerald);">
-          <span>Total Money</span>
-          <span>${peso(totalMoney)}</span>
+          <span>Total Sales Money (Cash + Online)</span>
+          <span>${peso(totalSalesMoney)}</span>
         </div>
       `;
     }

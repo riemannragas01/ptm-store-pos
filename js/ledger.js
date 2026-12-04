@@ -53,6 +53,12 @@ function updateCashLedgerTimeframe() {
   renderCashLedger();
 }
 
+function updateCashLedgerPayablesFilter() {
+  const range = document.getElementById('cash-ledger-payables-range').value;
+  document.getElementById('cash-ledger-payables-month-field').hidden = range !== 'monthly';
+  renderCashLedger();
+}
+
 function addCashLedgerDate() {
   const input = document.getElementById('cash-ledger-date');
   if (!isDateKey(input.value)) {
@@ -91,6 +97,17 @@ function renderCashLedgerSelectedDates() {
 function getCashLedgerTotals(period) {
   const dateSet = new Set(period ? period.dates : []);
   const inPeriod = date => dateSet.has(date);
+  const storeSales = money(state.txns
+    .filter(txn => inPeriod(txn.date))
+    .reduce((sum, txn) => {
+      const itemTotal = (txn.items || []).reduce((itemSum, item) => {
+        const lineTotal = item.lineTotal === undefined
+          ? (Number(item.price) || 0) * (Number(item.qty) || 0)
+          : Number(item.lineTotal) || 0;
+        return itemSum + Math.max(0, lineTotal);
+      }, 0);
+      return sum + Math.max(0, itemTotal || Number(txn.subtotal) || Number(txn.total) || 0);
+    }, 0));
   let storeCash = 0;
   let courtCash = 0;
 
@@ -124,12 +141,10 @@ function getCashLedgerTotals(period) {
   });
 
   const entries = state.cashLedgerEntries.filter(entry => inPeriod(entry.date));
-  const payables = state.payables.filter(payable =>
-    inPeriod(payable.date) || (payable.paid && inPeriod(payable.paidDate))
-  );
-  const unpaidPayables = state.payables.filter(payable =>
-    !payable.paid && inPeriod(payable.date)
-  );
+  const payables = state.payables;
+  const activePayablesTotal = money(state.payables
+    .filter(payable => !payable.paid)
+    .reduce((sum, payable) => sum + (Number(payable.amount) || 0), 0));
   const adjustments = state.cashAdjustments.filter(adjustment => inPeriod(adjustment.date));
 
   entries.forEach(entry => {
@@ -152,10 +167,6 @@ function getCashLedgerTotals(period) {
   const expenses = money(entries
     .filter(entry => entry.category === 'expense')
     .reduce((sum, entry) => sum + (Number(entry.amount) || 0), 0));
-  const unpaidPayablesTotal = money(unpaidPayables.reduce(
-    (sum, payable) => sum + (Number(payable.amount) || 0),
-    0
-  ));
   storeCash = money(storeCash);
   courtCash = money(courtCash);
   const combinedCash = money(storeCash + courtCash);
@@ -164,14 +175,13 @@ function getCashLedgerTotals(period) {
     storeCash,
     courtCash,
     combinedCash,
-    unpaidPayables: unpaidPayablesTotal,
-    netCash: money(combinedCash - unpaidPayablesTotal),
+    storeSales,
+    activePayables: activePayablesTotal,
     purchasedOrders,
     expenses,
     entryTotal: money(purchasedOrders + expenses),
     entries,
     payables,
-    unpaidPayablesList: unpaidPayables,
     adjustments
   };
 }
@@ -195,8 +205,8 @@ function renderCashLedger() {
   document.getElementById('cash-ledger-store-cash').textContent = peso(totals.storeCash);
   document.getElementById('cash-ledger-court-cash').textContent = peso(totals.courtCash);
   document.getElementById('cash-ledger-combined-cash').textContent = peso(totals.combinedCash);
-  document.getElementById('cash-ledger-unpaid-payables').textContent = peso(totals.unpaidPayables);
-  document.getElementById('cash-ledger-net-cash').textContent = peso(totals.netCash);
+  document.getElementById('cash-ledger-store-sales').textContent = peso(totals.storeSales);
+  document.getElementById('cash-ledger-active-payables-total').textContent = peso(totals.activePayables);
   document.getElementById('cash-ledger-restock-total').textContent = peso(totals.purchasedOrders);
   document.getElementById('cash-ledger-expense-total').textContent = peso(totals.expenses);
   document.getElementById('cash-ledger-entry-total').textContent = peso(totals.entryTotal);
@@ -206,8 +216,23 @@ function renderCashLedger() {
 }
 
 function renderCashLedgerPayables(payables) {
-  const active = payables.filter(payable => !payable.paid);
-  const paid = payables.filter(payable => payable.paid);
+  const range = document.getElementById('cash-ledger-payables-range').value;
+  const month = document.getElementById('cash-ledger-payables-month').value;
+  const validMonth = /^\d{4}-\d{2}$/.test(month);
+  const matchesMonth = date => typeof date === 'string' && date.slice(0, 7) === month;
+  const filteredPayables = range === 'monthly'
+    ? (validMonth
+      ? payables.filter(payable => matchesMonth(payable.paid ? payable.paidDate || payable.date : payable.date))
+      : [])
+    : payables;
+  const active = filteredPayables.filter(payable => !payable.paid);
+  const paid = filteredPayables.filter(payable => payable.paid);
+  const activeEmptyMessage = range === 'monthly' && !validMonth
+    ? 'Choose a month to filter payables.'
+    : 'No active payables for this selection.';
+  const paidEmptyMessage = range === 'monthly' && !validMonth
+    ? 'Choose a month to filter payables.'
+    : 'No paid / settled payables for this selection.';
   const sortByDate = records => records.slice().sort((a, b) =>
     b.date.localeCompare(a.date) || a.description.localeCompare(b.description)
   );
@@ -228,10 +253,10 @@ function renderCashLedgerPayables(payables) {
   `;
   document.getElementById('cash-ledger-active-payables').innerHTML = active.length
     ? sortByDate(active).map(renderRow).join('')
-    : '<p class="cash-ledger-empty">No active payables in this period.</p>';
+    : `<p class="cash-ledger-empty">${activeEmptyMessage}</p>`;
   document.getElementById('cash-ledger-paid-payables').innerHTML = paid.length
     ? sortByDate(paid).map(renderRow).join('')
-    : '<p class="cash-ledger-empty">No paid payables in this period.</p>';
+    : `<p class="cash-ledger-empty">${paidEmptyMessage}</p>`;
 }
 
 function renderCashLedgerEntries(entries) {
@@ -300,15 +325,33 @@ function addCashPayable(event) {
   showToast('Payable added.');
 }
 
-function toggleCashPayable(id, isPaid) {
+async function toggleCashPayable(id, isPaid) {
   const payable = state.payables.find(record => record.id === id);
   if (!payable) {
     showToast('That payable could not be found. Refresh the ledger and try again.');
     renderCashLedger();
     return;
   }
-  payable.paid = isPaid;
-  payable.paidDate = isPaid ? TODAY : '';
+  if (payable.paid !== isPaid) {
+    const statusLabel = isPaid ? 'paid' : 'unpaid';
+    const authorized = await requireActionPassword({
+      title: `Mark payable as ${statusLabel}`,
+      message: `Enter the password to mark "${payable.description}" as ${statusLabel}.`,
+      confirmLabel: `Mark as ${statusLabel}`
+    });
+    if (!authorized) {
+      renderCashLedger();
+      return;
+    }
+  }
+  const currentPayable = state.payables.find(record => record.id === id);
+  if (!currentPayable) {
+    showToast('That payable could not be found. Refresh the ledger and try again.');
+    renderCashLedger();
+    return;
+  }
+  currentPayable.paid = isPaid;
+  currentPayable.paidDate = isPaid ? TODAY : '';
   saveState();
   renderCashLedger();
   showToast(isPaid ? `Marked paid on ${fmtDate(TODAY)}.` : 'Payable marked unpaid.');
@@ -400,6 +443,7 @@ function initializeCashLedger() {
   document.getElementById('cash-ledger-date').value = initialDate;
   document.getElementById('cash-ledger-week-date').value = initialDate;
   document.getElementById('cash-ledger-month').value = initialDate.slice(0, 7);
+  document.getElementById('cash-ledger-payables-month').value = initialDate.slice(0, 7);
   document.getElementById('cash-payable-date').value = initialDate;
   document.getElementById('cash-entry-date').value = initialDate;
   document.getElementById('cash-adjustment-date').value = initialDate;

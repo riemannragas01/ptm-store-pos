@@ -715,8 +715,8 @@
           <label>
             <span>Date filter</span>
             <select id="cash-ledger-timeframe" class="input" onchange="updateCashLedgerTimeframe()">
+              <option value="weekly" selected>Weekly (Mon–Sun)</option>
               <option value="dates">Select Multiple Dates</option>
-              <option value="weekly">Weekly (Mon–Sun)</option>
               <option value="monthly">Monthly</option>
             </select>
           </label>
@@ -741,6 +741,11 @@
       </section>
 
       <section class="cash-ledger-summary-grid" aria-label="Cash summary">
+        <article class="card cash-ledger-summary-card combined-cash-card">
+          <span>Combined Total Cash on Hand</span>
+          <strong id="cash-ledger-combined-cash">₱0.00</strong>
+          <small>Store + Court</small>
+        </article>
         <article class="card cash-ledger-summary-card store-cash-card">
           <span>Store Cash on Hand</span>
           <strong id="cash-ledger-store-cash">₱0.00</strong>
@@ -751,20 +756,15 @@
           <strong id="cash-ledger-court-cash">₱0.00</strong>
           <small>Net cash movement across selected dates</small>
         </article>
-        <article class="card cash-ledger-summary-card combined-cash-card">
-          <span>Combined Total Cash on Hand</span>
-          <strong id="cash-ledger-combined-cash">₱0.00</strong>
-          <small>Store + Court</small>
+        <article class="card cash-ledger-summary-card store-sales-card">
+          <span>Total Store Sales</span>
+          <strong id="cash-ledger-store-sales">₱0.00</strong>
+          <small>Cash + Online + Utang sales in selected period</small>
         </article>
         <article class="card cash-ledger-summary-card payables-cash-card">
-          <span>Total Unpaid Payables</span>
-          <strong id="cash-ledger-unpaid-payables">₱0.00</strong>
-          <small>Open payables dated in selected period</small>
-        </article>
-        <article class="card cash-ledger-summary-card net-cash-card">
-          <span>Net Cash After Unpaid Payables</span>
-          <strong id="cash-ledger-net-cash">₱0.00</strong>
-          <small>Combined cash less open payables</small>
+          <span>Total Active Payables</span>
+          <strong id="cash-ledger-active-payables-total">₱0.00</strong>
+          <small>All unpaid payables, regardless of selected period</small>
         </article>
       </section>
 
@@ -782,6 +782,19 @@
           <label><span>Amount (₱)</span><input id="cash-payable-amount" type="number" class="input" min="0.01" step="0.01" required /></label>
           <button type="submit" class="btn btn-primary">Add Payable</button>
         </form>
+        <div class="cash-ledger-payable-filter" role="group" aria-label="Filter payable lists">
+          <label>
+            <span>Show payables</span>
+            <select id="cash-ledger-payables-range" class="input" onchange="updateCashLedgerPayablesFilter()">
+              <option value="all">All time</option>
+              <option value="monthly">Per month</option>
+            </select>
+          </label>
+          <label id="cash-ledger-payables-month-field" hidden>
+            <span>Month</span>
+            <input id="cash-ledger-payables-month" type="month" class="input" onchange="renderCashLedger()" />
+          </label>
+        </div>
         <div class="cash-ledger-list-section">
           <h3>Active Payables</h3>
           <div id="cash-ledger-active-payables"></div>
@@ -869,6 +882,7 @@
   <script src="js/breakdown.js"></script>
   <script src="js/ledger.js"></script>
   <script>
+    setView(getSavedView());
     startCloudSync();
     window.addEventListener('load', startCloudSync);
   </script>
