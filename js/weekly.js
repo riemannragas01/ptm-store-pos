@@ -149,6 +149,14 @@ function normalizeWeeklyStockRecord(weekStart, stock) {
 }
 
 function mergeWeeklyStockRecords(target, source) {
+  const targetStorageRoomUpdatedAt = Date.parse(target.storageRoomUpdatedAt || '') || 0;
+  const sourceStorageRoomUpdatedAt = Date.parse(source.storageRoomUpdatedAt || '') || 0;
+  if (source.storageRoomQty !== undefined &&
+      (target.storageRoomQty === undefined || sourceStorageRoomUpdatedAt >= targetStorageRoomUpdatedAt)) {
+    target.storageRoomQty = source.storageRoomQty;
+    target.storageRoomUpdatedAt = source.storageRoomUpdatedAt;
+  }
+
   Object.keys(source.dailyCounts || {}).forEach(date => {
     const sourceDay = source.dailyCounts[date];
     if (!sourceDay || typeof sourceDay !== 'object' || Array.isArray(sourceDay)) return;
@@ -216,6 +224,23 @@ function getWeeklyDayStockRecord(weekStart, itemKey, date) {
   const stock = getWeeklyStockRecord(getWeeklyMonday(date || weekStart), itemKey);
   if (!stock.dailyCounts[date]) stock.dailyCounts[date] = emptyWeeklyDayStockRecord();
   return stock.dailyCounts[date];
+}
+
+function getWeeklyStorageRoomStock(itemKey) {
+  let latestValue = '';
+  let latestTimestamp = -1;
+  Object.keys(weeklyStockState).forEach(weekStart => {
+    const itemStock = weeklyStockState[weekStart] &&
+      weeklyStockState[weekStart].items &&
+      weeklyStockState[weekStart].items[itemKey];
+    if (!itemStock || itemStock.storageRoomQty === undefined) return;
+    const timestamp = Date.parse(itemStock.storageRoomUpdatedAt || '') || 0;
+    if (timestamp >= latestTimestamp) {
+      latestTimestamp = timestamp;
+      latestValue = String(itemStock.storageRoomQty);
+    }
+  });
+  return latestValue;
 }
 
 function resolveWeeklyItem(name) {
@@ -742,6 +767,24 @@ function updateWeeklyStock(weekStart, itemKey, date, field, value) {
   renderWeeklySheet();
 }
 
+function updateWeeklyStorageStock(itemKey, value) {
+  if (value !== '' && (!Number.isInteger(Number(value)) || Number(value) < 0)) {
+    showToast('Enter a whole number of zero or more.');
+    renderWeeklySheet();
+    return;
+  }
+
+  const updatedAt = new Date().toISOString();
+  const weekKeys = new Set([...Object.keys(weeklyStockState), getWeeklyMonday(weeklyWeekStart)]);
+  weekKeys.forEach(weekStart => {
+    const stock = getWeeklyStockRecord(weekStart, itemKey);
+    stock.storageRoomQty = value;
+    stock.storageRoomUpdatedAt = updatedAt;
+  });
+  saveWeeklyStockState();
+  renderWeeklySheet();
+}
+
 function applyWeeklyRange() {
   const startDate = document.getElementById('weekly-range-start').value;
   const dayCount = Number(document.getElementById('weekly-range-days').value);
@@ -884,7 +927,7 @@ function renderWeeklySheet() {
   });
   const inventoryCategoryRows = weeklyItems.map(category => `
       <tbody>
-        <tr class="weekly-category-row"><th colspan="7">${esc(category.name)}</th></tr>
+        <tr class="weekly-category-row"><th colspan="8">${esc(category.name)}</th></tr>
         ${category.items.map(item => {
           const inventory = inventoryByItem.get(item.key)[inventoryDayIndex];
           const dayStock = getWeeklyDayStockRecord(weeklyWeekStart, item.key, inventoryDate);
@@ -908,6 +951,7 @@ function renderWeeklySheet() {
           return `
             <tr class="${isCounted ? 'weekly-counted-row' : ''}">
               <td class="weekly-item-name"><label class="weekly-count-toggle"><input type="checkbox" class="weekly-count-checkbox" aria-label="${esc(inventoryDayLabel)} counted for ${esc(item.name)}" onchange="updateWeeklyCountedMark('${inventoryDate}', '${item.key}', this.checked, this)"${isCounted ? ' checked' : ''} /><span>${esc(item.name)}</span></label></td>
+              <td><input class="weekly-stock-input" type="number" min="0" step="1" value="${esc(getWeeklyStorageRoomStock(item.key))}" aria-label="Storage room stock for ${esc(item.name)}" onchange="updateWeeklyStorageStock('${item.key}', this.value)" /></td>
               <td><input id="${beginningId}" class="weekly-stock-input" type="number" min="0" step="1" value="${esc(beginningValue)}" aria-label="${esc(inventoryDayLabel)} beginning stock for ${esc(item.name)}" ${onChange('beginningStock')} /></td>
               <td><input id="${receivedId}" class="weekly-stock-input" type="number" min="0" step="1" value="${esc(receivedValue)}" aria-label="${esc(inventoryDayLabel)} received quantity for ${esc(item.name)}" ${onChange('receivedQty')} /></td>
               <td>${inventory.sold}</td>
@@ -924,6 +968,7 @@ function renderWeeklySheet() {
       <thead>
         <tr>
           <th>Item</th>
+          <th>Stocks</th>
           <th>Beginning</th>
           <th>Received</th>
           <th>Sold<br>(Cash + Utang)</th>
@@ -968,6 +1013,7 @@ function renderWeeklySheet() {
       <span>Sold includes item quantities from both Cash and Utang transactions.</span>
       <span>Expected end = beginning + received − sold. Kulang/Subra = counted end − expected end (negative = kulang, positive = subra).</span>
       <span>Beginning stock auto-carries the previous day’s counted end, or expected end if it was not counted. Enter a beginning count to override it; clear it to resume auto-carry.</span>
+      <span>Stocks shows the saved storage-room quantity for each item and is separate from daily inventory counts.</span>
       <span>Checkmarks are temporary and clear when you reload; they are not saved with inventory.</span>
     </p>
     <div class="weekly-inventory-day-nav">
