@@ -394,6 +394,7 @@
 
           <div class="mode-toggle">
             <button type="button" id="mode-cash" onclick="setPaymentMode('Cash')" class="mode-btn active-cash">Cash / Deposit</button>
+            <button type="button" id="mode-online" onclick="setPaymentMode('Online')" class="mode-btn">Online Payment</button>
             <button type="button" id="mode-utang" onclick="setPaymentMode('Utang')" class="mode-btn">Utang (Debt)</button>
           </div>
 
@@ -632,8 +633,8 @@
           <label id="breakdown-basis-field">
             <span>Payment basis</span>
             <select id="breakdown-basis" class="input" onchange="renderBreakdown()">
-              <option value="sales">Total Sales (Cash + Utang)</option>
-              <option value="collected">Cash Collected Only</option>
+              <option value="sales">Total Sales (Cash + Online + Utang)</option>
+              <option value="collected">Collected Payments Only</option>
             </select>
           </label>
         </div>

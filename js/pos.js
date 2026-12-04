@@ -199,6 +199,7 @@ function getUtangInfo(txn) {
     function setPaymentMode(m) {
       paymentMode = m;
       document.getElementById('mode-cash').className = 'mode-btn' + (m === 'Cash' ? ' active-cash' : '');
+      document.getElementById('mode-online').className = 'mode-btn' + (m === 'Online' ? ' active-online' : '');
       document.getElementById('mode-utang').className = 'mode-btn' + (m === 'Utang' ? ' active-utang' : '');
       updateSaveLabel();
     }
@@ -226,6 +227,10 @@ function getUtangInfo(txn) {
         btn.className = 'btn btn-emerald w-full';
         btn.style.padding = '0.7rem';
         btn.textContent = `Save Cash Sale (${net})`;
+      } else if (paymentMode === 'Online') {
+        btn.className = 'btn btn-primary w-full';
+        btn.style.padding = '0.7rem';
+        btn.textContent = `Save Online Payment (${net})`;
       } else {
         btn.className = 'btn btn-amber w-full';
         btn.style.padding = '0.7rem';
@@ -335,7 +340,9 @@ function getUtangInfo(txn) {
 
       rememberClient(client);
 
-      const effectiveType = (paymentMode === 'Utang' && netDue > 0) ? 'Utang' : 'Cash';
+      const effectiveType = paymentMode === 'Utang'
+        ? netDue > 0 ? 'Utang' : 'Cash'
+        : paymentMode === 'Online' ? 'Online' : 'Cash';
 
       if (effectiveType === 'Utang') {
         const sameDayUtang = state.txns.find(
@@ -398,7 +405,11 @@ function getUtangInfo(txn) {
       clientInput.value = '';
       saveState();
       renderAll();
-      showToast(effectiveType === 'Utang' ? `Saved utang for ${client}` : `Saved cash sale (${peso(netDue)})`);
+      showToast(effectiveType === 'Utang'
+        ? `Saved utang for ${client}`
+        : effectiveType === 'Online'
+          ? `Saved online payment (${peso(netDue)})`
+          : `Saved cash sale (${peso(netDue)})`);
     }
 
     async function deleteTxn(id) {

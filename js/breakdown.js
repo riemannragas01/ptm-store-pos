@@ -402,7 +402,7 @@ function renderBreakdown() {
     return;
   }
   label.textContent = `${range.label} · ${document.getElementById('breakdown-basis').value === 'collected'
-    ? 'Cash sales plus Utang payments received in this period'
+    ? 'Cash and online payment sales plus Utang payments received in this period'
     : 'All item sales recorded in this period'}`;
 
   const basis = document.getElementById('breakdown-basis').value;
@@ -501,12 +501,12 @@ function renderBreakdown() {
     : money(selected.reduce((sum, metric) => sum + metric.paid, 0));
   const unpaid = money(selected.reduce((sum, metric) => sum + metric.unpaid, 0));
   document.getElementById('breakdown-calculator-basis-note').textContent = basis === 'collected'
-    ? 'Cash collected is from cash sales and Utang payments received during the period; unpaid is the current balance of sales made during this period.'
+    ? 'Collections include Cash and Online Payment sales plus Utang payments received during the period; unpaid is the current balance of sales made during this period.'
     : 'Paid and unpaid amounts show the current payment status of sales made during this period.';
   document.getElementById('breakdown-calculator-results').innerHTML = `
     <div class="breakdown-result-total"><span>Combined Total Money</span><strong>${peso(amount)}</strong></div>
     <div class="breakdown-result-stat"><span>Total Quantity Sold</span><strong>${qty}</strong></div>
-    <div class="breakdown-result-stat breakdown-result-paid"><span>${basis === 'collected' ? 'Cash Collected' : 'Paid Amount'}</span><strong>${peso(paid)}</strong></div>
+    <div class="breakdown-result-stat breakdown-result-paid"><span>${basis === 'collected' ? 'Collected Amount' : 'Paid Amount'}</span><strong>${peso(paid)}</strong></div>
     <div class="breakdown-result-stat breakdown-result-unpaid"><span>Unpaid Utang</span><strong>${peso(unpaid)}</strong></div>
   `;
 }

@@ -747,7 +747,7 @@
 
     .mode-toggle {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 0.5rem;
       margin-bottom: 0.65rem;
     }
@@ -766,6 +766,12 @@
       border-color: var(--emerald);
       background: var(--emerald-soft);
       color: #065f46;
+    }
+
+    .mode-btn.active-online {
+      border-color: var(--primary);
+      background: var(--sky-soft);
+      color: #075985;
     }
 
     .mode-btn.active-utang {
@@ -1315,6 +1321,7 @@
     .tag-utang { background: #fef3c7; color: #92400e; }
     .tag-paid { background: var(--emerald-soft); color: #065f46; }
     .tag-dep { background: var(--sky-soft); color: #075985; }
+    .tag-online { background: var(--sky-soft); color: #075985; }
 
     .summary-status-row {
       display: flex;

@@ -1091,7 +1091,7 @@ async function resetAllOperationalData() {
       courtPosMigrationVersion: 0,
       deposits: [],  // { id, client, date, amount, remaining }
       depositReturns: [], // { id, client, date, amount }
-      txns: [],      // { id, date, client, type: 'Cash'|'Utang', items: [{ name, catalogId?, isCustom?, price, qty, lineTotal? }], subtotal, depositDeducted, total }
+      txns: [],      // { id, date, client, type: 'Cash'|'Online'|'Utang', items: [{ name, catalogId?, isCustom?, price, qty, lineTotal? }], subtotal, depositDeducted, total }
       payments: [],  // { id, txnId, client, origDate, paidDate, amount }
       payables: [],
       cashLedgerEntries: [],

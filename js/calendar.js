@@ -100,6 +100,8 @@
       const map = new Map();
       let units = 0;
       let totalAmt = 0;
+      const onlinePayment = money(dayTxns.reduce((sum, txn) =>
+        txn.type === 'Online' ? sum + (Number(txn.total) || 0) : sum, 0));
       const dayUtang = money(dayTxns.reduce((sum, t) => {
         if (t.type !== 'Utang') return sum;
         return sum + getUtangInfoOnOriginDate(t).remaining;
@@ -147,6 +149,7 @@
       if (rows.length === 0) {
         wrap.innerHTML = `
           <p style="font-size:0.72rem; color:var(--text-muted); padding:0.5rem 0;">No purchased items on this date.</p>
+          <div class="sum-total-bar" style="background:var(--sky-soft); color:#075985;"><span>Total Online Payment</span><span>${peso(onlinePayment)}</span></div>
           ${totalUtangPaid > 0
             ? `<div class="sum-total-bar" style="background:var(--emerald-soft); color:var(--emerald);"><span>Previous Utang Paid</span><span>${peso(totalUtangPaid)}</span></div>`
             : ''}
@@ -191,6 +194,10 @@
         <div class="sum-total-bar" style="background:var(--amber-soft); color:var(--amber);">
           <span>Utang</span>
           <span>-${peso(dayUtang)}</span>
+        </div>
+        <div class="sum-total-bar" style="background:var(--sky-soft); color:#075985;">
+          <span>Total Online Payment</span>
+          <span>${peso(onlinePayment)}</span>
         </div>
         ${totalUtangPaid > 0 ? `
         <div class="sum-total-bar" style="background:var(--emerald-soft); color:var(--emerald);">
@@ -354,11 +361,12 @@
           .map(i => `${i.name} (${i.qty}x ${peso(i.price)})`)
           .join(', ');
 
-        if (t.type === 'Cash') {
+        if (t.type === 'Cash' || t.type === 'Online') {
+          const onlinePayment = t.type === 'Online';
           html += `
             <div class="act-row act-row-cash">
               <div style="min-width:0;">
-                <span class="tag tag-cash">CASH</span>
+                <span class="tag ${onlinePayment ? 'tag-online' : 'tag-cash'}">${onlinePayment ? 'ONLINE PAYMENT' : 'CASH'}</span>
                 <strong style="margin-left:0.35rem;">${esc(t.client)}</strong>
                 <div style="color:var(--text-muted); margin-top:0.2rem;">${esc(itemsText)}</div>
                 <div class="activity-time">${activityTimeLabel(t)}</div>
