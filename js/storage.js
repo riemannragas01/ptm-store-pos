@@ -1099,11 +1099,11 @@ async function resetAllOperationalData() {
     }
 
     function activityTimeLabel(record) {
-      const timestamp = record.updatedAt || record.createdAt;
+      const timestamp = record.createdAt || record.updatedAt;
       if (!timestamp) return 'Time not recorded';
       const date = new Date(timestamp);
       if (Number.isNaN(date.getTime())) return 'Time not recorded';
-      const label = record.updatedAt ? 'Updated at' : 'Recorded at';
+      const label = (record.createdAt || record.type) ? 'Recorded at' : 'Updated at';
       return `${label} ${date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
     }
 

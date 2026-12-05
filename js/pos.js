@@ -316,50 +316,6 @@ function getUtangInfo(txn) {
         ? sub > 0 ? 'Utang' : 'Cash'
         : paymentMode === 'Online' ? 'Online' : 'Cash';
 
-      if (effectiveType === 'Utang') {
-        const sameDayUtang = state.txns.find(
-          t => t.date === selectedDate && t.type === 'Utang' && t.client.toLowerCase() === client.toLowerCase()
-        );
-        if (sameDayUtang) {
-          items.forEach(inc => {
-            const ex = sameDayUtang.items.find(x =>
-              normalizeItemName(x.name) === normalizeItemName(inc.name) &&
-              (inc.isCustom
-                ? x.isCustom && !x.catalogId
-                : !x.isCustom || (inc.catalogId && x.catalogId === String(inc.catalogId)))
-            );
-            if (ex) {
-              const previousQty = Number(ex.qty) || 0;
-              const addedQty = Number(inc.qty) || 0;
-              const combinedQty = previousQty + addedQty;
-              const previousLineTotal = ex.lineTotal === undefined
-                ? ex.price * previousQty
-                : Number(ex.lineTotal) || 0;
-              ex.lineTotal = money(previousLineTotal + inc.lineTotal);
-              ex.price = combinedQty ? money(ex.lineTotal / combinedQty) : 0;
-              ex.qty = combinedQty;
-              ex.name = canonicalItemName(inc.name);
-              if (inc.catalogId) {
-                ex.catalogId = String(inc.catalogId);
-                delete ex.isCustom;
-              }
-            } else {
-              sameDayUtang.items.push({ ...inc, name: canonicalItemName(inc.name) });
-            }
-          });
-          sameDayUtang.subtotal = money((sameDayUtang.subtotal || sameDayUtang.total) + sub);
-          sameDayUtang.total = money(sameDayUtang.total + sub);
-          sameDayUtang.updatedAt = new Date().toISOString();
-
-          cart = [];
-          clientInput.value = '';
-          saveState();
-          renderAll();
-          showToast(`Merged into ${sameDayUtang.client}'s utang (${peso(sameDayUtang.total)})`);
-          return;
-        }
-      }
-
       state.txns.push({
         id: 'txn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         date: selectedDate,
@@ -620,6 +576,7 @@ function renderLedger() {
                 <div class="ledger-utang-info">
                   <span class="ledger-utang-date">Date: ${fmtDate(txn.date)}</span>
                   <div class="ledger-utang-items">${esc(itemsStr)}</div>
+                  <div class="activity-time">${activityTimeLabel(txn)}</div>
                 </div>
                 <div class="ledger-utang-record-actions">
                   <strong class="ledger-record-balance ${info.settled ? 'is-paid' : 'is-unpaid'}">${info.settled ? `Paid in full · ${peso(txn.total)}` : `Still owed · ${peso(info.remaining)}`}</strong>

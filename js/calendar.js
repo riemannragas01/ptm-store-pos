@@ -500,6 +500,9 @@
       let dayUtang = 0;
       let totalUtang = 0;
       let unpaidCount = 0;
+      const weekDates = getWeeklyDates(getWeeklyMonday(selectedDate));
+      const weeklyCash = money(getWeeklyDailyTotals(weekDates)
+        .reduce((sum, day) => sum + day.cash, 0));
 
       state.txns.forEach(t => {
         if (t.type === 'Cash' && t.date === selectedDate) dayCash += t.total;
@@ -519,6 +522,8 @@
 
       document.getElementById('lbl-day-cash').textContent = `Cash Collected (${fmtShort(selectedDate)})`;
       document.getElementById('val-day-cash').textContent = peso(dayCash);
+      document.getElementById('val-week-cash').textContent = peso(weeklyCash);
+      document.getElementById('week-cash-period').textContent = `Monday–Sunday · ${formatWeeklyRange(weekDates)}`;
       document.getElementById('lbl-day-utang').textContent = `Day Unpaid Utang (${fmtShort(selectedDate)})`;
       document.getElementById('val-day-utang').textContent = peso(dayUtang);
       document.getElementById('activity-total-money').textContent = peso(dayCash);
