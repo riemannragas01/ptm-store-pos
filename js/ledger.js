@@ -119,19 +119,10 @@ function getCashLedgerTotals(period) {
   state.payments.forEach(payment => {
     if (inPeriod(payment.paidDate)) storeCash += Number(payment.amount) || 0;
   });
-  state.deposits.forEach(deposit => {
-    if (inPeriod(deposit.date)) storeCash += Number(deposit.amount) || 0;
-  });
-  state.depositReturns.forEach(record => {
-    if (inPeriod(record.date)) storeCash -= Number(record.amount) || 0;
-  });
-
   state.courtSales.forEach(sale => {
     if (CASH_LEDGER_COURT_ITEM_IDS.has(String(sale.itemId)) &&
         sale.type === 'Cash' && inPeriod(sale.date)) {
-      courtCash += Math.max(0, money(
-        (Number(sale.total) || 0) - (Number(sale.depositDeducted) || 0)
-      ));
+      courtCash += Math.max(0, money(Number(sale.total) || 0));
     }
     if (CASH_LEDGER_COURT_ITEM_IDS.has(String(sale.itemId)) && sale.type === 'Utang') {
       (sale.payments || []).forEach(payment => {

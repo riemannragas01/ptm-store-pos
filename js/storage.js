@@ -64,7 +64,6 @@ const SYNC_TABLES = [
       type: record.type,
       client: record.client || '',
       total: record.total,
-      deposit_deducted: record.depositDeducted || 0,
       payments: record.payments || [],
       updated_at: updatedAt,
       deleted_at: null
@@ -79,50 +78,7 @@ const SYNC_TABLES = [
       type: row.type,
       client: row.client || '',
       total: Number(row.total) || 0,
-      depositDeducted: Number(row.deposit_deducted) || 0,
       payments: Array.isArray(row.payments) ? row.payments : [],
-      updatedAt: row.updated_at
-    })
-  },
-  {
-    name: 'deposits',
-    stateKey: 'deposits',
-    key: 'id',
-    toCloud: (record, updatedAt) => ({
-      id: record.id,
-      client: record.client,
-      date: record.date,
-      amount: record.amount,
-      remaining: record.remaining,
-      updated_at: updatedAt,
-      deleted_at: null
-    }),
-    fromCloud: row => ({
-      id: row.id,
-      client: row.client,
-      date: row.date,
-      amount: row.amount,
-      remaining: row.remaining,
-      updatedAt: row.updated_at
-    })
-  },
-  {
-    name: 'deposit_returns',
-    stateKey: 'depositReturns',
-    key: 'id',
-    toCloud: (record, updatedAt) => ({
-      id: record.id,
-      client: record.client,
-      date: record.date,
-      amount: record.amount,
-      updated_at: updatedAt,
-      deleted_at: null
-    }),
-    fromCloud: row => ({
-      id: row.id,
-      client: row.client,
-      date: row.date,
-      amount: row.amount,
       updatedAt: row.updated_at
     })
   },
@@ -137,7 +93,6 @@ const SYNC_TABLES = [
       type: record.type,
       items: record.items || [],
       subtotal: record.subtotal,
-      deposit_deducted: record.depositDeducted || 0,
       total: record.total,
       updated_at: updatedAt,
       deleted_at: null
@@ -149,7 +104,6 @@ const SYNC_TABLES = [
       type: row.type,
       items: Array.isArray(row.items) ? row.items : [],
       subtotal: row.subtotal,
-      depositDeducted: row.deposit_deducted || 0,
       total: row.total,
       updatedAt: row.updated_at
     })
@@ -980,8 +934,6 @@ async function resetAllOperationalData() {
     state.courtPosItems = COURT_POS_DEFAULT_ITEMS.map(item => ({ ...item, price: 0 }));
     state.courtSales = [];
     state.courtPosMigrationVersion = 1;
-    state.deposits = [];
-    state.depositReturns = [];
     state.txns = [];
     state.payments = [];
     state.payables = [];
@@ -1089,9 +1041,7 @@ async function resetAllOperationalData() {
       courtPosItems: [],
       courtSales: [],
       courtPosMigrationVersion: 0,
-      deposits: [],  // { id, client, date, amount, remaining }
-      depositReturns: [], // { id, client, date, amount }
-      txns: [],      // { id, date, client, type: 'Cash'|'Online'|'Utang', items: [{ name, catalogId?, isCustom?, price, qty, lineTotal? }], subtotal, depositDeducted, total }
+      txns: [],      // { id, date, client, type: 'Cash'|'Online'|'Utang', items: [{ name, catalogId?, isCustom?, price, qty, lineTotal? }], subtotal, total }
       payments: [],  // { id, txnId, client, origDate, paidDate, amount }
       payables: [],
       cashLedgerEntries: [],
@@ -1211,8 +1161,6 @@ async function resetAllOperationalData() {
     function createDailyEntry(date) {
       return {
         date,
-        deposits: [],
-        depositReturns: [],
         transactions: [],
         utangs: [],
         payments: [],
@@ -1232,14 +1180,6 @@ async function resetAllOperationalData() {
         return grouped[date];
       };
 
-      state.deposits.forEach(record => {
-        const entry = getEntry(record.date);
-        if (entry) entry.deposits.push(record);
-      });
-      state.depositReturns.forEach(record => {
-        const entry = getEntry(record.date);
-        if (entry) entry.depositReturns.push(record);
-      });
       state.txns.forEach(record => {
         const entry = getEntry(record.date);
         if (entry) {
@@ -1316,7 +1256,7 @@ async function resetAllOperationalData() {
     }
 
     function normalizeClientReferences() {
-      ['deposits', 'depositReturns', 'txns', 'payments', 'courtSales'].forEach(collection => {
+      ['txns', 'payments', 'courtSales'].forEach(collection => {
         state[collection].forEach(record => {
           record.client = normalizeClientName(record.client);
         });
@@ -1338,12 +1278,21 @@ async function resetAllOperationalData() {
         });
     }
 
+    function removeLegacyDepositData() {
+      state.txns.forEach(txn => { delete txn.depositDeducted; });
+      state.courtSales.forEach(sale => {
+        const depositAmount = Math.max(0, Number(sale.depositDeducted) || 0);
+        if (depositAmount > 0) sale.total = Math.max(0, money((Number(sale.total) || 0) - depositAmount));
+        delete sale.depositDeducted;
+      });
+    }
+
     function applyStoredData(parsed) {
       const indexed = parsed.dailyData && typeof parsed.dailyData === 'object' && !Array.isArray(parsed.dailyData)
         ? Object.values(parsed.dailyData)
         : [];
       const hasIndexedRecords = indexed.some(day =>
-        ['deposits', 'depositReturns', 'transactions', 'txns', 'utangs', 'payments', 'courtSales', 'courtPayments']
+        ['transactions', 'txns', 'utangs', 'payments', 'courtSales', 'courtPayments']
           .some(key => Array.isArray(day[key]))
       );
 
@@ -1376,8 +1325,6 @@ async function resetAllOperationalData() {
           courtPosItems: Array.isArray(parsed.courtPosItems) ? parsed.courtPosItems : [],
           courtSales,
           courtPosMigrationVersion: Number(parsed.courtPosMigrationVersion) || 0,
-          deposits: records('deposits'),
-          depositReturns: records('depositReturns'),
           txns: transactions,
           payments: records('payments'),
           payables: Array.isArray(parsed.payables) ? parsed.payables : [],
@@ -1391,8 +1338,6 @@ async function resetAllOperationalData() {
           courtPosItems: Array.isArray(parsed.courtPosItems) ? parsed.courtPosItems : [],
           courtSales: Array.isArray(parsed.courtSales) ? parsed.courtSales : [],
           courtPosMigrationVersion: Number(parsed.courtPosMigrationVersion) || 0,
-          deposits: Array.isArray(parsed.deposits) ? parsed.deposits : [],
-          depositReturns: Array.isArray(parsed.depositReturns) ? parsed.depositReturns : [],
           txns: Array.isArray(parsed.txns) ? parsed.txns : [],
           payments: Array.isArray(parsed.payments) ? parsed.payments : [],
           payables: Array.isArray(parsed.payables) ? parsed.payables : [],
@@ -1401,6 +1346,7 @@ async function resetAllOperationalData() {
           clients: Array.isArray(parsed.clients) ? parsed.clients : []
         };
       }
+      removeLegacyDepositData();
       normalizeClientReferences();
       rebuildDailyData();
     }
@@ -1438,6 +1384,12 @@ async function resetAllOperationalData() {
     }
 
     function loadState() {
+      const pendingSyncQueue = readSyncQueue();
+      const activeSyncQueue = pendingSyncQueue.filter(operation =>
+        operation.table !== 'deposits' && operation.table !== 'deposit_returns'
+      );
+      if (activeSyncQueue.length !== pendingSyncQueue.length) writeSyncQueue(activeSyncQueue);
+
       let raw = '';
       try { raw = localStorage.getItem(STORAGE_KEY) || ''; } catch (e) {}
       if (!raw) {
@@ -1556,15 +1508,13 @@ async function resetAllOperationalData() {
           if (!isDateKey(date)) throw new Error('The JSON file does not contain a valid day.');
 
           const day = parsed.dailyData && parsed.dailyData[date] ? parsed.dailyData[date] : parsed;
-          const hasDailyRecords = ['deposits', 'depositReturns', 'transactions', 'txns', 'utangs', 'payments', 'courtSales', 'courtPayments']
+          const hasDailyRecords = ['transactions', 'txns', 'utangs', 'payments', 'courtSales', 'courtPayments']
             .some(key => Array.isArray(day[key]));
           if (!hasDailyRecords) throw new Error('The JSON file does not contain daily records.');
 
           const importedTxns = Array.isArray(day.transactions)
             ? day.transactions
             : Array.isArray(day.txns) ? day.txns : Array.isArray(day.utangs) ? day.utangs : [];
-          const importedDeposits = Array.isArray(day.deposits) ? day.deposits : [];
-          const importedReturns = Array.isArray(day.depositReturns) ? day.depositReturns : [];
           const importedPayments = Array.isArray(day.payments) ? day.payments : [];
           const importedCourtSales = Array.isArray(day.courtSales) ? day.courtSales : [];
           const importedCourtPayments = Array.isArray(day.courtPayments) ? day.courtPayments : [];
@@ -1573,10 +1523,6 @@ async function resetAllOperationalData() {
           const removedTxnIds = new Set([...previousIds].filter(id => !importedIds.has(id)));
 
           state.txns = state.txns.filter(txn => txn.date !== date).concat(importedTxns.map(txn => ({ ...txn, date })));
-          state.deposits = state.deposits.filter(record => record.date !== date)
-            .concat(importedDeposits.map(record => ({ ...record, date })));
-          state.depositReturns = state.depositReturns.filter(record => record.date !== date)
-            .concat(importedReturns.map(record => ({ ...record, date })));
           state.payments = state.payments
             .filter(record => record.paidDate !== date && !removedTxnIds.has(record.txnId))
             .concat(importedPayments.map(record => ({ ...record, paidDate: date })));
@@ -1586,11 +1532,14 @@ async function resetAllOperationalData() {
               ...record,
               payments: (record.payments || []).filter(payment => payment.paidDate !== date)
             }))
-            .concat(importedCourtSales.map(record => ({ ...record, date, payments: [] })));
+            .concat(importedCourtSales.map(record => {
+              return { ...record, date, payments: [] };
+            }));
           importedCourtPayments.forEach(payment => {
             const sale = state.courtSales.find(record => record.id === payment.saleId);
             if (sale) sale.payments.push({ id: payment.id, paidDate: date, amount: payment.amount });
           });
+          removeLegacyDepositData();
 
           selectedDate = date;
           const [year, month] = date.split('-').map(Number);

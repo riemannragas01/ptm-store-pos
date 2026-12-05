@@ -191,9 +191,7 @@ function getBreakdownMetrics(range) {
     }
     if (sale.type === 'Cash' && inRange(sale.date)) {
       const metric = getBreakdownMetric(collected, sale.itemName, 'Court / Pickleball', courtKey);
-      const collectedAmount = Math.max(0, money(
-        (Number(sale.total) || 0) - (Number(sale.depositDeducted) || 0)
-      ));
+      const collectedAmount = Math.max(0, money(Number(sale.total) || 0));
       metric.amount = money(metric.amount + collectedAmount);
     }
     (sale.payments || []).forEach(payment => {

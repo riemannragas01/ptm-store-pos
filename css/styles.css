@@ -225,7 +225,7 @@
     }
 
     @media (min-width: 1024px) {
-      .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
 
     .stat-label {
@@ -272,10 +272,6 @@
       display: none;
     }
 
-    .mobile-deposit-slot {
-      display: none;
-    }
-
     .pos-left-column {
       display: flex;
       flex-direction: column;
@@ -317,29 +313,6 @@
       justify-content: space-between;
       gap: 0.5rem;
       margin-bottom: 0.25rem;
-    }
-
-    .deposit-panel-summary {
-      cursor: pointer;
-      list-style: none;
-    }
-
-    .deposit-panel-summary::-webkit-details-marker {
-      display: none;
-    }
-
-    .deposit-panel-summary::after {
-      width: 0.5rem;
-      height: 0.5rem;
-      border-right: 2px solid var(--primary);
-      border-bottom: 2px solid var(--primary);
-      content: '';
-      transform: rotate(45deg);
-      transition: transform 0.15s ease;
-    }
-
-    .deposit-panel[open] .deposit-panel-summary::after {
-      transform: rotate(225deg);
     }
 
     .section-desc {
@@ -621,22 +594,6 @@
       background: var(--amber-soft);
       color: #92400e;
       border: 1px solid #fde68a;
-    }
-
-    .chip.deposit {
-      background: var(--sky-soft);
-      color: #075985;
-      border-color: #bae6fd;
-    }
-
-    .deposit-notice {
-      background: var(--sky-soft);
-      border: 1px solid #bae6fd;
-      color: #0c4a6e;
-      border-radius: 0.65rem;
-      padding: 0.6rem 0.75rem;
-      font-size: 0.75rem;
-      margin-bottom: 0.65rem;
     }
 
     .custom-item-details {
@@ -1069,58 +1026,6 @@
       opacity: 0.55;
     }
 
-    .ledger-deposit-record {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 0.75rem;
-      margin-top: 0.55rem;
-      padding: 0.7rem;
-      border: 1px solid #bae6fd;
-      border-left: 4px solid var(--sky);
-      border-radius: 0.75rem;
-      background: var(--sky-soft);
-    }
-
-    .ledger-deposit-client {
-      font-size: 0.85rem;
-    }
-
-    .ledger-deposit-breakdown {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.35rem 0.7rem;
-      margin-top: 0.3rem;
-      color: var(--text-muted);
-      font-size: 0.7rem;
-    }
-
-    .ledger-deposit-breakdown strong {
-      color: var(--text);
-    }
-
-    .ledger-deposit-actions {
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-    }
-
-    .ledger-deposit-remaining {
-      display: flex;
-      flex-direction: column;
-      color: #075985;
-      font-size: 0.68rem;
-    }
-
-    .ledger-deposit-remaining strong {
-      font-size: 0.9rem;
-    }
-
-    .ledger-deposit-return {
-      padding: 0.4rem 0.6rem;
-      font-size: 0.72rem;
-    }
-
     .ledger-borrower-group {
       margin-top: 0.6rem;
       padding: 0.7rem;
@@ -1289,15 +1194,13 @@
       background: #f1f5f9;
     }
 
-    .act-row-unpaid,
-    .act-row-refund {
+    .act-row-unpaid {
       border-color: #fecdd3;
       border-left-color: var(--rose);
       background: var(--rose-soft);
     }
 
-    .act-row-partial,
-    .act-row-deposit {
+    .act-row-partial {
       border-color: #bae6fd;
       border-left-color: var(--sky);
       background: var(--sky-soft);
@@ -2081,15 +1984,7 @@
         display: none;
       }
 
-      #desktop-deposit-slot {
-        display: none;
-      }
-
       .mobile-client-details-slot {
-        display: block;
-      }
-
-      .mobile-deposit-slot {
         display: block;
       }
 
@@ -2369,20 +2264,6 @@
       }
 
       #view-ledger .utang-selection-actions .btn {
-        min-height: 2.75rem;
-      }
-
-      .ledger-deposit-record {
-        grid-template-columns: minmax(0, 1fr);
-      }
-
-      .ledger-deposit-actions {
-        align-items: stretch;
-        flex-direction: column;
-      }
-
-      .ledger-deposit-return {
-        width: 100%;
         min-height: 2.75rem;
       }
 
@@ -3986,7 +3867,6 @@
       }
 
       body.daily-summaries-printing .daily-summaries-header button,
-      body.daily-summaries-printing .daily-summary-deposits,
       body.daily-summaries-printing .daily-utang-group-paid {
         display: none !important;
       }

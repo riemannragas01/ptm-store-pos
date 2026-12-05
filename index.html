@@ -66,10 +66,6 @@
           <div id="utang-borrowers-summary"></div>
         </div>
 
-        <div class="purchased-box daily-summary-deposits">
-          <h3 style="font-size:0.82rem; font-weight:800; margin-bottom:0.25rem;">Summary of Deposit Purchases</h3>
-          <div id="deposit-purchases-summary"></div>
-        </div>
       </div>
     </div>
   </div>
@@ -163,7 +159,7 @@
         <button type="button" onclick="toggleBackupModal()" class="mini-btn">✕</button>
       </div>
       <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:0.75rem;">
-        All items, deposits, deposit returns, sales, and utangs are saved automatically in your browser. You can also export or restore a JSON backup anytime.
+        Items, sales, and utangs are saved automatically in your browser. You can also export or restore a JSON backup anytime.
       </p>
       <div class="sync-settings">
         <h4>Cloud Sync</h4>
@@ -196,7 +192,7 @@
       <div style="border:1px solid #fecdd3; border-radius:0.75rem; padding:0.75rem; margin:0.75rem 0;">
         <h4 style="font-size:0.85rem; font-weight:800; margin-bottom:0.35rem;">Start fresh</h4>
         <p style="font-size:0.72rem; color:var(--text-muted); margin-bottom:0.6rem;">
-          Clears sales, payments, deposits, court activity, ledger records, and weekly counts. Your Store Catalog is kept.
+          Clears sales, payments, court activity, ledger records, and weekly counts. Your Store Catalog is kept.
           Cloud data is reset only when connected and signed in. Exported JSON/PDF files are not deleted. Export a backup first if needed.
         </p>
         <button type="button" onclick="resetAllOperationalData()" class="btn btn-danger w-full">Reset All Data (Keep Store Catalog)</button>
@@ -221,7 +217,7 @@
         <div class="brand-badge">PTM</div>
         <div>
           <h1>PTM Store POS Tracker</h1>
-          <p>Offline POS &bull; A–Z Items &bull; Client Deposits &bull; Utang Ledger</p>
+          <p>Offline POS &bull; A–Z Items &bull; Utang Ledger</p>
         </div>
       </div>
 
@@ -230,7 +226,7 @@
           <button type="button" id="btn-tab-pos" onclick="setView('pos')" class="tab-btn active">POS &amp; Calendar</button>
           <button type="button" id="btn-tab-court-pos" onclick="setView('court-pos')" class="tab-btn">Court POS</button>
           <button type="button" id="btn-tab-ledger" onclick="setView('ledger')" class="tab-btn">
-            Utang &amp; Deposits <span id="unpaid-badge" class="badge hidden">0</span>
+            Utang Ledger <span id="unpaid-badge" class="badge hidden">0</span>
           </button>
           <button type="button" id="btn-tab-weekly" onclick="setView('weekly')" class="tab-btn">Weekly Sheet (PDF)</button>
           <button type="button" id="btn-tab-breakdown" onclick="setView('breakdown')" class="tab-btn">Breakdown &amp; Calculator</button>
@@ -246,17 +242,12 @@
       <div class="card">
         <span class="stat-label" id="lbl-day-cash">Cash Collected</span>
         <span class="stat-value c-emerald" id="val-day-cash">₱0.00</span>
-        <span class="stat-sub">Cash sales + deposits + utang paid − deposit refunds</span>
+        <span class="stat-sub">Cash sales + utang payments</span>
       </div>
       <div class="card">
         <span class="stat-label" id="lbl-day-utang">Day Unpaid Utang</span>
         <span class="stat-value c-amber" id="val-day-utang">₱0.00</span>
         <span class="stat-sub">Unsettled utang from selected date</span>
-      </div>
-      <div class="card">
-        <span class="stat-label">Active Client Deposits</span>
-        <span class="stat-value c-sky" id="val-deposits">₱0.00</span>
-        <span class="stat-sub">Auto-deducts when client buys</span>
       </div>
       <div class="card">
         <span class="stat-label">Total Unpaid Utang</span>
@@ -323,29 +314,6 @@
 
             <div id="catalog-list" class="catalog-grid"></div>
           </div>
-            <div id="desktop-deposit-slot">
-              <details class="card deposit-panel">
-                <summary class="section-title deposit-panel-summary">
-                  <span>Client Deposit (Advance Balance)</span>
-                </summary>
-                <p class="section-desc">Add advance cash for a client. It automatically deducts when that client's name is entered on the receipt.</p>
-
-                <form onsubmit="addDeposit(event)" class="field-row" style="margin-bottom:0.35rem;">
-                  <div class="col-5">
-                    <label for="dep-name">Client Name</label>
-                    <input type="text" id="dep-name" list="client-datalist" required placeholder="e.g., Maria" class="input" />
-                  </div>
-                  <div class="col-4">
-                    <label for="dep-amount">Deposit Amount (₱)</label>
-                    <input type="number" id="dep-amount" step="0.01" min="0.01" required placeholder="0.00" class="input" />
-                  </div>
-                  <div class="col-3">
-                    <button type="submit" class="btn btn-sky w-full">+ Deposit</button>
-                  </div>
-                </form>
-                <div id="deposit-chips" class="chips"></div>
-              </details>
-            </div>
           </div>
 
           <div class="card span-5 receipt-card">
@@ -372,28 +340,16 @@
             </div>
           </div>
 
-          <div id="deposit-banner" class="deposit-notice hidden">
-            <div style="display:flex; justify-content:space-between; font-weight:800;">
-              <span id="dep-banner-name"></span>
-              <span id="dep-banner-bal"></span>
-            </div>
-            <div id="dep-banner-detail" style="font-size:0.7rem; margin-top:0.15rem;"></div>
-          </div>
-
           <div class="cart-box">
             <div id="cart-items" class="cart-items"></div>
-            <div id="cart-deduct-row" class="cart-sub hidden" style="color:var(--sky); font-weight:700;">
-              <span>Auto-Deducted Deposit</span>
-              <span id="cart-deduct-val">-₱0.00</span>
-            </div>
             <div class="cart-total">
-              <span id="cart-total-label" style="font-size:0.75rem; text-transform:uppercase;">Net Due</span>
+              <span style="font-size:0.75rem; text-transform:uppercase;">Receipt Total</span>
               <span id="cart-total-val" style="font-size:1.1rem; color:#34d399;">₱0.00</span>
             </div>
           </div>
 
           <div class="mode-toggle">
-            <button type="button" id="mode-cash" onclick="setPaymentMode('Cash')" class="mode-btn active-cash">Cash / Deposit</button>
+            <button type="button" id="mode-cash" onclick="setPaymentMode('Cash')" class="mode-btn active-cash">Cash</button>
             <button type="button" id="mode-online" onclick="setPaymentMode('Online')" class="mode-btn">Online Payment</button>
             <button type="button" id="mode-utang" onclick="setPaymentMode('Utang')" class="mode-btn">Utang (Debt)</button>
           </div>
@@ -405,7 +361,6 @@
         </div>
 
         <div id="mobile-client-details-slot" class="mobile-client-details-slot"></div>
-        <div id="mobile-deposit-slot" class="mobile-deposit-slot"></div>
       </div>
 
       <!-- Bottom: Calendar + Purchased Items Summary (A-Z) + Day Activity -->
@@ -446,7 +401,7 @@
           <!-- Activity and totals for the selected date -->
           <div style="margin-bottom:0.5rem;">
             <h3 style="font-size:0.88rem; font-weight:800;">Activity on <span id="act-date-label" class="c-primary"></span></h3>
-            <p style="font-size:0.7rem; color:var(--text-muted);">Sales, deposits, Utangs &amp; payments · recorded time shown</p>
+            <p style="font-size:0.7rem; color:var(--text-muted);">Sales, Utangs &amp; payments · recorded time shown</p>
           </div>
           <div class="daily-activity-totals">
             <div class="daily-activity-total">
@@ -463,13 +418,8 @@
       </div>
     </div>
 
-    <!-- VIEW 2: UTANG & DEPOSITS LEDGER -->
+    <!-- VIEW 2: UTANG LEDGER -->
     <div id="view-ledger" class="hidden" style="display:flex; flex-direction:column; gap:1rem;">
-      <div class="card">
-        <h2 style="font-size:0.95rem; font-weight:800; margin-bottom:0.5rem;">Client Deposit Balances</h2>
-        <div id="ledger-deposits"></div>
-      </div>
-
       <div class="card">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.75rem;">
           <h2 style="font-size:0.95rem; font-weight:800;">Utang Ledger</h2>

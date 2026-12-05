@@ -54,13 +54,6 @@
       state.payments.forEach(p => {
         getSlot(p.paidDate).cash += p.amount;
       });
-      state.deposits.forEach(d => {
-        if (d.date) getSlot(d.date).cash += (Number(d.amount) || 0);
-      });
-      state.depositReturns.forEach(r => {
-        if (r.date) getSlot(r.date).cash -= (Number(r.amount) || 0);
-      });
-
       const monthPrefix = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}`;
       const monthTotals = Object.entries(dayMap).reduce((totals, [date, info]) => {
         if (date.startsWith(monthPrefix)) {
@@ -290,48 +283,17 @@
 
       const dayTxns = state.txns.filter(t => t.date === selectedDate);
       const dayPays = state.payments.filter(p => p.paidDate === selectedDate);
-      const dayDeps = state.deposits.filter(d => d.date === selectedDate);
-      const dayReturns = state.depositReturns.filter(r => r.date === selectedDate);
 
       renderPurchasedItemsSummary(dayTxns);
       renderDailyInventorySummary();
       renderUtangBorrowersSummary(dayTxns, dayPays);
-      renderDepositorSummary(dayTxns);
 
-      if (dayTxns.length === 0 && dayPays.length === 0 && dayDeps.length === 0 && dayReturns.length === 0) {
+      if (dayTxns.length === 0 && dayPays.length === 0) {
         list.innerHTML = `<p style="padding:1.5rem; text-align:center; font-size:0.75rem; color:var(--text-muted);">No activity on ${fmtDate(selectedDate)}.</p>`;
         return;
       }
 
       let html = '';
-
-      dayDeps.forEach(d => {
-        html += `
-          <div class="act-row act-row-deposit">
-            <div>
-              <span class="tag tag-dep">DEPOSIT</span>
-              <strong style="margin-left:0.35rem;">${esc(d.client)}</strong>
-              <div style="color:var(--text-muted); margin-top:0.2rem;">Remaining balance: ${peso(d.remaining)}</div>
-              <div class="activity-time">${activityTimeLabel(d)}</div>
-            </div>
-            <div style="text-align:right; font-weight:800; color:var(--sky);">+${peso(d.amount)}</div>
-          </div>
-        `;
-      });
-
-      dayReturns.forEach(r => {
-        html += `
-          <div class="act-row act-row-refund">
-            <div>
-              <span class="tag tag-utang">CASH REFUND</span>
-              <strong style="margin-left:0.35rem;">${esc(r.client)}</strong>
-              <div style="color:var(--text-muted); margin-top:0.2rem;">Returned remaining client deposit</div>
-              <div class="activity-time">${activityTimeLabel(r)}</div>
-            </div>
-            <div style="text-align:right; font-weight:800; color:var(--rose);">-${peso(r.amount)}</div>
-          </div>
-        `;
-      });
 
       dayPays.forEach(p => {
         const txn = state.txns.find(t => t.id === p.txnId);
@@ -505,54 +467,6 @@
         renderGroup('Settled', settled, 'var(--emerald)', 'daily-utang-group-paid');
     }
 
-    function renderDepositorSummary(dayTxns) {
-      const wrap = document.getElementById('deposit-purchases-summary');
-      const purchases = dayTxns.filter(t => (Number(t.depositDeducted) || 0) > 0);
-      if (purchases.length === 0) {
-        wrap.innerHTML = `<p style="font-size:0.72rem; color:var(--text-muted);">No client deposits were used on this date.</p>`;
-        return;
-      }
-
-      const byClient = {};
-      purchases.forEach(t => {
-        const key = String(t.client || '').trim().toLowerCase();
-        if (!byClient[key]) byClient[key] = { client: t.client, amount: 0, items: [] };
-        const borrower = byClient[key];
-        borrower.amount = money(borrower.amount + (Number(t.depositDeducted) || 0));
-        borrower.items.push(...(t.items || []));
-      });
-
-      wrap.innerHTML = Object.values(byClient).map(depositor => {
-        const items = groupItemsByName(depositor.items)
-          .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
-          .map(item => `${esc(item.name)} (${item.qty}x ${peso(item.price)})`)
-          .join(', ');
-        const depositSummary = getDepositSummary(depositor.client);
-        const hasReturnedCash = depositSummary.returned > 0;
-        const returnStatus = hasReturnedCash
-          ? { label: 'RETURNED', className: 'tag-paid' }
-          : { label: 'NOT RETURNED', className: 'tag-utang' };
-        const returnDetail = hasReturnedCash
-          ? `Cash returned: ${peso(depositSummary.returned)} · Current balance: ${peso(depositSummary.remaining)}`
-          : depositSummary.remaining > 0
-            ? `No cash returned · Current balance: ${peso(depositSummary.remaining)}`
-            : 'Deposit spent · No cash returned';
-        return `
-          <div class="daily-summary-record" style="padding:0.45rem 0; border-bottom:1px solid var(--border); font-size:0.75rem;">
-            <div class="daily-summary-record-heading">
-              <strong>${esc(depositor.client)}</strong>
-              <strong class="c-sky">Deposit used: ${peso(depositor.amount)}</strong>
-            </div>
-            <div style="color:var(--text-muted); margin-top:0.15rem;">Items purchased: ${items || 'No item details'}</div>
-            <div class="summary-status-row">
-              <span class="tag ${returnStatus.className}">${returnStatus.label}</span>
-              <span class="summary-status-detail">${returnDetail}</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
     function toggleDailySummaries() {
       const modal = document.getElementById('daily-summaries-modal');
       const button = document.getElementById('btn-toggle-daily-summaries');
@@ -603,20 +517,12 @@
         if (p.paidDate === selectedDate) dayCash += p.amount;
       });
 
-      state.deposits.forEach(d => {
-        if (d.date === selectedDate) dayCash += (Number(d.amount) || 0);
-      });
-      state.depositReturns.forEach(r => {
-        if (r.date === selectedDate) dayCash -= (Number(r.amount) || 0);
-      });
-
       document.getElementById('lbl-day-cash').textContent = `Cash Collected (${fmtShort(selectedDate)})`;
       document.getElementById('val-day-cash').textContent = peso(dayCash);
       document.getElementById('lbl-day-utang').textContent = `Day Unpaid Utang (${fmtShort(selectedDate)})`;
       document.getElementById('val-day-utang').textContent = peso(dayUtang);
       document.getElementById('activity-total-money').textContent = peso(dayCash);
       document.getElementById('activity-current-utang').textContent = peso(dayUtang);
-      document.getElementById('val-deposits').textContent = peso(getTotalDeposits());
       document.getElementById('val-total-utang').textContent = peso(totalUtang);
       document.getElementById('pos-date').textContent = selectedDate;
 

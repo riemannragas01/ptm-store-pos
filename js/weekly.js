@@ -673,12 +673,6 @@ function getWeeklyDailyTotals(weekDates) {
     state.payments.forEach(payment => {
       if (payment.paidDate === date) cash += Number(payment.amount) || 0;
     });
-    state.deposits.forEach(deposit => {
-      if (deposit.date === date) cash += Number(deposit.amount) || 0;
-    });
-    state.depositReturns.forEach(record => {
-      if (record.date === date) cash -= Number(record.amount) || 0;
-    });
     return { cash: money(cash), debt: money(debt) };
   });
 }

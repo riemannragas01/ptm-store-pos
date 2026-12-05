@@ -108,8 +108,6 @@ function migratePTMPickleballToCourtPOS() {
     migratedTransactions++;
     const remainingItems = items.filter((_, index) => !movedIndexes.includes(index));
     const movedGross = money(movedIndexes.reduce((sum, index) => sum + weights[index], 0));
-    const depositShares = allocateCourtPOSAmount(txn.depositDeducted || 0, weights);
-    const movedDeposit = money(movedIndexes.reduce((sum, index) => sum + depositShares[index], 0));
     const courtSale = {
       id: `court_migrated_${txn.id}`,
       date: txn.date,
@@ -120,7 +118,6 @@ function migratePTMPickleballToCourtPOS() {
       type: txn.type,
       client: txn.client || 'Walk-in',
       total: movedGross,
-      depositDeducted: movedDeposit,
       payments: [],
       createdAt: txn.createdAt || new Date().toISOString()
     };
@@ -151,8 +148,7 @@ function migratePTMPickleballToCourtPOS() {
         movedIndexes.includes(index) ? sum : sum + weight, 0));
       txn.items = remainingItems;
       txn.subtotal = remainingGross;
-      txn.depositDeducted = Math.max(0, money((Number(txn.depositDeducted) || 0) - movedDeposit));
-      txn.total = Math.max(0, money((Number(txn.total) || 0) - (movedGross - movedDeposit)));
+      txn.total = remainingGross;
       txn.updatedAt = new Date().toISOString();
       nextTransactions.push(txn);
     }
@@ -174,8 +170,7 @@ function getCourtPOSItem(itemId) {
 }
 
 function getCourtSalePaid(sale) {
-  const depositPaid = Math.max(0, Number(sale.depositDeducted) || 0);
-  return money(depositPaid + (sale.payments || [])
+  return money((sale.payments || [])
     .filter(payment => payment.paidDate && payment.paidDate <= TODAY)
     .reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0));
 }
@@ -261,7 +256,6 @@ function recordCourtSale(event) {
     type,
     client: type === 'Utang' ? client : 'Walk-in',
     total: money(item.price * qty),
-    depositDeducted: 0,
     payments: [],
     createdAt: new Date().toISOString()
   };

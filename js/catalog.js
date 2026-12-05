@@ -1,4 +1,4 @@
-// PTM Store POS Tracker catalog, clients, and deposit management.
+// PTM Store POS Tracker catalog and client management.
 
 const ITEM_NAME_ALIASES = new Map([
   ['dutchmilk', 'dutchmill'],
@@ -188,73 +188,6 @@ function rememberClient(name) {
         clean,
         ...state.clients.filter(c => c.toLowerCase() !== clean.toLowerCase())
       ];
-    }
-
-    function getDepositBalance(clientName) {
-      const target = String(clientName || '').trim().toLowerCase();
-      if (!target) return 0;
-      return money(
-        state.deposits
-          .filter(d => String(d.client || '').trim().toLowerCase() === target)
-          .reduce((sum, d) => sum + (Number(d.remaining) || 0), 0)
-      );
-    }
-
-    function getDepositSummary(clientName) {
-      const target = String(clientName || '').trim().toLowerCase();
-      const deposits = state.deposits.filter(d => String(d.client || '').trim().toLowerCase() === target);
-      const deposited = money(deposits.reduce((sum, d) => sum + (Number(d.amount) || 0), 0));
-      const remaining = money(deposits.reduce((sum, d) => sum + (Number(d.remaining) || 0), 0));
-      const returned = money(state.depositReturns
-        .filter(r => String(r.client || '').trim().toLowerCase() === target)
-        .reduce((sum, r) => sum + (Number(r.amount) || 0), 0));
-      const spent = Math.max(0, money(deposited - returned - remaining));
-      return { deposited, returned, remaining, spent };
-    }
-
-    function getTotalDeposits() {
-      return money(state.deposits.reduce((sum, d) => sum + (Number(d.remaining) || 0), 0));
-    }
-
-    function returnRemainingCash(clientName) {
-      const client = String(clientName || '').trim();
-      const amount = getDepositBalance(client);
-      if (!client || amount <= 0) return;
-
-      state.deposits.forEach(d => {
-        if (String(d.client || '').trim().toLowerCase() === client.toLowerCase()) {
-          d.remaining = 0;
-        }
-      });
-      state.depositReturns.push({
-        id: 'refund_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        client,
-        date: selectedDate,
-        amount,
-        createdAt: new Date().toISOString()
-      });
-
-      saveState();
-      renderAll();
-      showToast(`Returned ${peso(amount)} to ${client}; total deposit spent: ${peso(getDepositSummary(client).spent)}`);
-    }
-
-    function deductDeposit(clientName, amount) {
-      let need = money(amount);
-      if (need <= 0) return 0;
-      const target = String(clientName || '').trim().toLowerCase();
-      let deducted = 0;
-
-      for (let i = 0; i < state.deposits.length && need > 0; i++) {
-        const dep = state.deposits[i];
-        if (String(dep.client || '').trim().toLowerCase() === target && (Number(dep.remaining) || 0) > 0) {
-          const take = Math.min(money(dep.remaining), need);
-          dep.remaining = money(dep.remaining - take);
-          deducted = money(deducted + take);
-          need = money(need - take);
-        }
-      }
-      return deducted;
     }
 
 // Catalog (A-Z)
@@ -482,58 +415,18 @@ function rememberClient(name) {
 
     initializeCatalogCategorySelect();
 
-    // Client Deposits
-    function addDeposit(e) {
-      e.preventDefault();
-      const nameEl = document.getElementById('dep-name');
-      const amtEl = document.getElementById('dep-amount');
-      const client = nameEl.value.trim();
-      const amount = money(parseFloat(amtEl.value));
-      if (!client || isNaN(amount) || amount <= 0) return;
-
-      rememberClient(client);
-      state.deposits.push({
-        id: 'dep_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        client,
-        date: selectedDate,
-        amount,
-        remaining: amount,
-        createdAt: new Date().toISOString()
-      });
-
-      saveState();
-      nameEl.value = '';
-      amtEl.value = '';
-      renderAll();
-      showToast(`Added ${peso(amount)} deposit for ${client}`);
-    }
-
 function renderClients() {
       const names = [...new Set([
         ...state.clients,
-        ...state.deposits.map(d => d.client),
         ...state.txns.map(t => t.client).filter(n => n && n.toLowerCase() !== 'walk-in')
       ])].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
 
       document.getElementById('client-datalist').innerHTML =
         names.map(n => `<option value="${esc(n)}"></option>`).join('');
 
-      document.getElementById('client-chips').innerHTML = names.map(name => {
-        const bal = getDepositBalance(name);
-        return `<button type="button" onclick="pickClient('${esc(name)}')" class="chip ${bal > 0 ? 'deposit' : ''}">${esc(name)}${bal > 0 ? ` (${peso(bal)})` : ''}</button>`;
-      }).join('');
-
-      const depositClients = names.filter(name => getDepositSummary(name).deposited > 0);
-      document.getElementById('deposit-chips').innerHTML = depositClients.map(name => {
-        const summary = getDepositSummary(name);
-        return `
-          <div style="display:flex; align-items:center; flex-wrap:wrap; gap:0.35rem;">
-            <button type="button" onclick="pickClient('${esc(name)}')" class="chip deposit">${esc(name)}: ${peso(summary.remaining)}</button>
-            <span style="font-size:0.65rem; color:var(--text-muted);">Deposited ${peso(summary.deposited)} · Returned ${peso(summary.returned)} · Spent ${peso(summary.spent)}</span>
-            ${summary.remaining > 0 ? `<button type="button" onclick="returnRemainingCash(this.dataset.client)" data-client="${esc(name)}" class="mini-btn">Return Remaining Cash</button>` : ''}
-          </div>
-        `;
-      }).join('');
+      document.getElementById('client-chips').innerHTML = names.map(name =>
+        `<button type="button" onclick="pickClient('${esc(name)}')" class="chip">${esc(name)}</button>`
+      ).join('');
     }
 
     function pickClient(name) {

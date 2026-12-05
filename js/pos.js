@@ -95,18 +95,11 @@ function getUtangInfo(txn) {
       const clientDetails = document.getElementById('pos-client-details');
       const desktopSlot = document.getElementById('desktop-client-details-slot');
       const mobileSlot = document.getElementById('mobile-client-details-slot');
-      const depositPanel = document.querySelector('.deposit-panel');
-      const desktopDepositSlot = document.getElementById('desktop-deposit-slot');
-      const mobileDepositSlot = document.getElementById('mobile-deposit-slot');
       const mobileLayout = window.matchMedia('(max-width: 1023px)');
       const placeClientDetails = () => {
         const target = mobileLayout.matches ? mobileSlot : desktopSlot;
         if (clientDetails && target && clientDetails.parentElement !== target) {
           target.appendChild(clientDetails);
-        }
-        const depositTarget = mobileLayout.matches ? mobileDepositSlot : desktopDepositSlot;
-        if (depositPanel && depositTarget && depositPanel.parentElement !== depositTarget) {
-          depositTarget.appendChild(depositPanel);
         }
       };
 
@@ -226,53 +219,26 @@ function getUtangInfo(txn) {
         sum + (item.lineTotal === undefined ? item.price * item.qty : Number(item.lineTotal) || 0), 0));
     }
 
-    function getCartDepositDeduction() {
-      const client = (document.getElementById('in-client').value || '').trim();
-      const sub = getCartSubtotal();
-      if (!client || sub <= 0) return 0;
-      return money(Math.min(getDepositBalance(client), sub));
-    }
-
-    function getCartNetDue() {
-      return Math.max(0, money(getCartSubtotal() - getCartDepositDeduction()));
-    }
-
     function updateSaveLabel() {
       const btn = document.getElementById('btn-save-txn');
-      const net = peso(getCartNetDue());
+      const total = peso(getCartSubtotal());
       if (paymentMode === 'Cash') {
         btn.className = 'btn btn-emerald w-full';
         btn.style.padding = '0.7rem';
-        btn.textContent = `Save Cash Sale (${net})`;
+        btn.textContent = `Save Cash Sale (${total})`;
       } else if (paymentMode === 'Online') {
         btn.className = 'btn btn-primary w-full';
         btn.style.padding = '0.7rem';
-        btn.textContent = `Save Online Payment (${net})`;
+        btn.textContent = `Save Online Payment (${total})`;
       } else {
         btn.className = 'btn btn-amber w-full';
         btn.style.padding = '0.7rem';
-        btn.textContent = `Save Utang on ${fmtShort(selectedDate)} (${net})`;
+        btn.textContent = `Save Utang on ${fmtShort(selectedDate)} (${total})`;
       }
     }
 
     function renderCart() {
       const listEl = document.getElementById('cart-items');
-      const client = (document.getElementById('in-client').value || '').trim();
-      const availDep = getDepositBalance(client);
-      const sub = getCartSubtotal();
-      const deduct = getCartDepositDeduction();
-      const net = getCartNetDue();
-
-      const banner = document.getElementById('deposit-banner');
-      if (client && availDep > 0) {
-        banner.classList.remove('hidden');
-        document.getElementById('dep-banner-name').textContent = `${client}'s Deposit`;
-        document.getElementById('dep-banner-bal').textContent = peso(availDep);
-        document.getElementById('dep-banner-detail').textContent =
-          `Will auto-deduct ${peso(deduct)} • Remaining after save: ${peso(money(availDep - deduct))}`;
-      } else {
-        banner.classList.add('hidden');
-      }
 
       const sortedCart = cart.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
       if (sortedCart.length === 0) {
@@ -294,16 +260,7 @@ function getUtangInfo(txn) {
         `).join('');
       }
 
-      const deductRow = document.getElementById('cart-deduct-row');
-      if (deduct > 0) {
-        deductRow.classList.remove('hidden');
-        document.getElementById('cart-deduct-val').textContent = `-${peso(deduct)}`;
-      } else {
-        deductRow.classList.add('hidden');
-      }
-
-      document.getElementById('cart-total-label').textContent = deduct > 0 ? 'Net Due After Deposit' : 'Receipt Total';
-      document.getElementById('cart-total-val').textContent = peso(net);
+      document.getElementById('cart-total-val').textContent = peso(getCartSubtotal());
       updateSaveLabel();
       updateCatalogCartCounts();
     }
@@ -352,13 +309,11 @@ function getUtangInfo(txn) {
         return item;
       });
       const sub = getCartSubtotal();
-      const deducted = deductDeposit(client, sub);
-      const netDue = Math.max(0, money(sub - deducted));
 
       rememberClient(client);
 
       const effectiveType = paymentMode === 'Utang'
-        ? netDue > 0 ? 'Utang' : 'Cash'
+        ? sub > 0 ? 'Utang' : 'Cash'
         : paymentMode === 'Online' ? 'Online' : 'Cash';
 
       if (effectiveType === 'Utang') {
@@ -393,8 +348,7 @@ function getUtangInfo(txn) {
             }
           });
           sameDayUtang.subtotal = money((sameDayUtang.subtotal || sameDayUtang.total) + sub);
-          sameDayUtang.depositDeducted = money((sameDayUtang.depositDeducted || 0) + deducted);
-          sameDayUtang.total = money(sameDayUtang.total + netDue);
+          sameDayUtang.total = money(sameDayUtang.total + sub);
           sameDayUtang.updatedAt = new Date().toISOString();
 
           cart = [];
@@ -413,8 +367,7 @@ function getUtangInfo(txn) {
         type: effectiveType,
         items,
         subtotal: sub,
-        depositDeducted: deducted,
-        total: netDue,
+        total: sub,
         createdAt: new Date().toISOString()
       });
 
@@ -425,8 +378,8 @@ function getUtangInfo(txn) {
       showToast(effectiveType === 'Utang'
         ? `Saved utang for ${client}`
         : effectiveType === 'Online'
-          ? `Saved online payment (${peso(netDue)})`
-          : `Saved cash sale (${peso(netDue)})`);
+          ? `Saved online payment (${peso(sub)})`
+          : `Saved cash sale (${peso(sub)})`);
     }
 
     async function deleteTxn(id) {
@@ -627,38 +580,6 @@ function getUtangInfo(txn) {
     }
 
 function renderLedger() {
-      const depWrap = document.getElementById('ledger-deposits');
-      const byClient = {};
-      state.deposits.forEach(d => {
-        const k = d.client.toLowerCase();
-        if (!byClient[k]) byClient[k] = { client: d.client };
-      });
-      const depList = Object.values(byClient);
-      depWrap.innerHTML = depList.length === 0
-        ? `<p style="font-size:0.75rem; color:var(--text-muted);">No client deposits.</p>`
-        : depList.map(d => {
-          const summary = getDepositSummary(d.client);
-          return `
-            <div class="ledger-deposit-record">
-              <div class="ledger-deposit-details">
-                <strong class="ledger-deposit-client">${esc(d.client)}</strong>
-                <div class="ledger-deposit-breakdown">
-                  <span>Deposited: <strong>${peso(summary.deposited)}</strong></span>
-                  <span>Returned: <strong>${peso(summary.returned)}</strong></span>
-                  <span>Spent: <strong>${peso(summary.spent)}</strong></span>
-                </div>
-              </div>
-              <div class="ledger-deposit-actions">
-                <div class="ledger-deposit-remaining">
-                  <span>Balance remaining</span>
-                  <strong>${peso(summary.remaining)}</strong>
-                </div>
-                ${summary.remaining > 0 ? `<button type="button" onclick="returnRemainingCash(this.dataset.client)" data-client="${esc(d.client)}" class="btn btn-soft ledger-deposit-return">Return Balance</button>` : ''}
-              </div>
-            </div>
-          `;
-        }).join('');
-
       const filter = (document.getElementById('ledger-filter').value || '').trim().toLowerCase();
       const utangWrap = document.getElementById('ledger-utangs');
       const utangs = state.txns.filter(t => t.type === 'Utang' && (!filter || t.client.toLowerCase().includes(filter)));

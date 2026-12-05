@@ -1,4 +1,4 @@
--- Reset all POS, ledger, deposit, payment, weekly, and court data.
+-- Reset POS, ledger, payment, weekly, court, and any legacy deposit data.
 -- Preserve public.catalog_items only.
 
 do $$

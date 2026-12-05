@@ -16,14 +16,10 @@ create table if not exists public.court_pos_sales (
   type text not null check (type in ('Cash', 'Utang')),
   client text not null default '',
   total numeric(12, 2) not null check (total >= 0),
-  deposit_deducted numeric(12, 2) not null default 0 check (deposit_deducted >= 0),
   payments jsonb not null default '[]'::jsonb check (jsonb_typeof(payments) = 'array'),
   updated_at timestamptz not null default now(),
   deleted_at timestamptz
 );
-
-alter table public.court_pos_sales
-  add column if not exists deposit_deducted numeric(12, 2) not null default 0 check (deposit_deducted >= 0);
 
 alter table public.court_pos_items enable row level security;
 alter table public.court_pos_sales enable row level security;
