@@ -144,6 +144,7 @@ const SYNC_TABLES = [
       amount: record.amount,
       paid: Boolean(record.paid),
       paid_date: record.paidDate || null,
+      payment_method: record.paymentMethod || null,
       updated_at: updatedAt,
       deleted_at: null
     }),
@@ -155,6 +156,7 @@ const SYNC_TABLES = [
       amount: Number(row.amount) || 0,
       paid: Boolean(row.paid),
       paidDate: row.paid_date || '',
+      paymentMethod: row.payment_method || '',
       updatedAt: row.updated_at
     })
   },

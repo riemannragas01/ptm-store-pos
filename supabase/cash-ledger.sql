@@ -8,10 +8,15 @@ create table if not exists public.cash_ledger_payables (
   amount numeric(12, 2) not null check (amount > 0),
   paid boolean not null default false,
   paid_date date,
+  payment_method text check (payment_method is null or payment_method in ('Cash', 'Online')),
   updated_at timestamptz not null default now(),
   deleted_at timestamptz,
   check ((paid and paid_date is not null) or (not paid and paid_date is null))
 );
+
+alter table public.cash_ledger_payables
+  add column if not exists payment_method text
+  check (payment_method is null or payment_method in ('Cash', 'Online'));
 
 create table if not exists public.cash_ledger_entries (
   id text primary key,

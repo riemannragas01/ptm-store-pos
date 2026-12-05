@@ -3457,7 +3457,7 @@
 
     .cash-ledger-summary-grid {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 0.65rem;
     }
 
@@ -3486,6 +3486,7 @@
     }
 
     .store-cash-card { border-top-color: var(--primary); }
+    .store-actual-cash-card { border-top-color: var(--primary); }
     .store-sales-card { border-top-color: var(--primary); }
     .court-cash-card { border-top-color: var(--sky); }
     .combined-cash-card {
@@ -3494,6 +3495,34 @@
     }
     .combined-cash-card > strong { color: var(--emerald); }
     .payables-cash-card { border-top-color: var(--rose); }
+
+    .cash-ledger-card-breakdown {
+      display: grid;
+      gap: 0.2rem;
+      margin-top: 0.15rem;
+      padding-top: 0.35rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .cash-ledger-card-breakdown > div {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.35rem;
+      color: var(--text-muted);
+      font-size: 0.62rem;
+    }
+
+    .cash-ledger-card-breakdown > div > span {
+      min-width: 0;
+    }
+
+    .cash-ledger-card-breakdown strong {
+      flex-shrink: 0;
+      color: var(--text);
+      font-size: 0.62rem;
+      text-align: right;
+      white-space: nowrap;
+    }
 
     .cash-ledger-section {
       min-width: 0;
@@ -3640,6 +3669,21 @@
       font-size: 0.66rem;
     }
 
+    .cash-ledger-payment-method-label {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      color: var(--text-muted);
+      font-size: 0.66rem;
+    }
+
+    .cash-ledger-payment-method-select {
+      width: auto;
+      min-height: 1.8rem;
+      padding: 0.15rem 0.4rem;
+      font-size: 0.68rem;
+    }
+
     .cash-ledger-row-amount {
       white-space: nowrap;
       font-size: 0.8rem;
@@ -3752,6 +3796,11 @@
 
       .cash-ledger-summary-card > small {
         font-size: 0.6rem;
+      }
+
+      .cash-ledger-card-breakdown > div,
+      .cash-ledger-card-breakdown strong {
+        font-size: 0.56rem;
       }
 
       .cash-ledger-form {

@@ -697,19 +697,42 @@
 
       <section class="cash-ledger-summary-grid" aria-label="Cash summary">
         <article class="card cash-ledger-summary-card combined-cash-card">
-          <span>Combined Total Cash on Hand</span>
+          <span>Combined Actual Cash on Hand</span>
           <strong id="cash-ledger-combined-cash">₱0.00</strong>
-          <small>Store + Court</small>
+          <small>Store actual + Court actual</small>
         </article>
         <article class="card cash-ledger-summary-card store-cash-card">
-          <span>Store Cash on Hand</span>
+          <span>Store Cash Before Deductions</span>
+          <strong id="cash-ledger-store-gross-cash">₱0.00</strong>
+          <div class="cash-ledger-card-breakdown">
+            <div><span>Starting cash / adjustments</span><strong id="cash-ledger-store-adjustments">+₱0.00</strong></div>
+            <div><span>Store cash sales</span><strong id="cash-ledger-store-cash-sales">₱0.00</strong></div>
+            <div><span>Paid Utang</span><strong id="cash-ledger-store-utang-payments">₱0.00</strong></div>
+            <div><span>Online payments</span><strong id="cash-ledger-store-online-sales">₱0.00</strong></div>
+          </div>
+        </article>
+        <article class="card cash-ledger-summary-card store-actual-cash-card">
+          <span>Store Actual Cash on Hand</span>
           <strong id="cash-ledger-store-cash">₱0.00</strong>
-          <small>Net cash movement across selected dates</small>
+          <div class="cash-ledger-card-breakdown">
+            <div><span>Cash before deductions</span><strong id="cash-ledger-store-actual-gross">₱0.00</strong></div>
+            <div><span>Paid payables</span><strong id="cash-ledger-store-paid-payables">−₱0.00</strong></div>
+            <div><span>Purchases / restock</span><strong id="cash-ledger-store-purchases">−₱0.00</strong></div>
+            <div><span>Expenses</span><strong id="cash-ledger-store-expenses">−₱0.00</strong></div>
+          </div>
         </article>
         <article class="card cash-ledger-summary-card court-cash-card">
-          <span>Court Cash on Hand</span>
+          <span>Court Actual Cash on Hand</span>
           <strong id="cash-ledger-court-cash">₱0.00</strong>
-          <small>Net cash movement across selected dates</small>
+          <div class="cash-ledger-card-breakdown">
+            <div><span>Starting cash / adjustments</span><strong id="cash-ledger-court-adjustments">+₱0.00</strong></div>
+            <div><span>Court POS cash sales</span><strong id="cash-ledger-court-cash-sales">₱0.00</strong></div>
+            <div><span>Paid Court Utang</span><strong id="cash-ledger-court-utang-payments">₱0.00</strong></div>
+            <div><span>Cash before deductions</span><strong id="cash-ledger-court-gross-cash">₱0.00</strong></div>
+            <div><span>Paid payables</span><strong id="cash-ledger-court-paid-payables">−₱0.00</strong></div>
+            <div><span>Purchases / restock</span><strong id="cash-ledger-court-purchases">−₱0.00</strong></div>
+            <div><span>Expenses</span><strong id="cash-ledger-court-expenses">−₱0.00</strong></div>
+          </div>
         </article>
         <article class="card cash-ledger-summary-card store-sales-card">
           <span>Total Store Sales</span>

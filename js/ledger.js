@@ -1,12 +1,5 @@
 // Cash, payables, and purchases ledger.
 
-const CASH_LEDGER_COURT_ITEM_IDS = new Set([
-  'court3',
-  'drillhub',
-  'walkin',
-  'rental',
-  'ptmPickleball'
-]);
 let cashLedgerInitialized = false;
 const cashLedgerSelectedDates = new Set();
 
@@ -108,49 +101,64 @@ function getCashLedgerTotals(period) {
       }, 0);
       return sum + Math.max(0, itemTotal || Number(txn.subtotal) || Number(txn.total) || 0);
     }, 0));
-  let storeCash = 0;
-  let courtCash = 0;
-
-  state.txns.forEach(txn => {
-    if (txn.type === 'Cash' && inPeriod(txn.date)) {
-      storeCash += Number(txn.total) || 0;
-    }
-  });
-  state.payments.forEach(payment => {
-    if (inPeriod(payment.paidDate)) storeCash += Number(payment.amount) || 0;
-  });
-  state.courtSales.forEach(sale => {
-    if (CASH_LEDGER_COURT_ITEM_IDS.has(String(sale.itemId)) &&
-        sale.type === 'Cash' && inPeriod(sale.date)) {
-      courtCash += Math.max(0, money(Number(sale.total) || 0));
-    }
-    if (CASH_LEDGER_COURT_ITEM_IDS.has(String(sale.itemId)) && sale.type === 'Utang') {
-      (sale.payments || []).forEach(payment => {
-        if (inPeriod(payment.paidDate)) courtCash += Number(payment.amount) || 0;
-      });
-    }
-  });
-
   const entries = state.cashLedgerEntries.filter(entry => inPeriod(entry.date));
   const payables = state.payables;
   const activePayablesTotal = money(state.payables
     .filter(payable => !payable.paid)
     .reduce((sum, payable) => sum + (Number(payable.amount) || 0), 0));
   const adjustments = state.cashAdjustments.filter(adjustment => inPeriod(adjustment.date));
+  const sumAmounts = (records, getAmount) => money(records.reduce((sum, record) =>
+    sum + (Number(getAmount(record)) || 0), 0));
+  const storeCashSales = sumAmounts(state.txns.filter(txn =>
+    txn.type === 'Cash' && inPeriod(txn.date)
+  ), txn => txn.total);
+  const storeOnlineSales = sumAmounts(state.txns.filter(txn =>
+    txn.type === 'Online' && inPeriod(txn.date)
+  ), txn => txn.total);
+  const storeUtangPayments = sumAmounts(state.payments.filter(payment =>
+    inPeriod(payment.paidDate)
+  ), payment => payment.amount);
+  const storeAdjustments = sumAmounts(adjustments.filter(adjustment =>
+    adjustment.source !== 'Court'
+  ), adjustment => adjustment.amount);
+  const storePaidPayables = sumAmounts(payables.filter(payable =>
+    payable.paid && inPeriod(payable.paidDate) && payable.source !== 'Court'
+  ), payable => payable.amount);
+  const storePurchasedOrders = sumAmounts(entries.filter(entry =>
+    entry.source !== 'Court' && entry.category === 'restock'
+  ), entry => entry.amount);
+  const storeExpenses = sumAmounts(entries.filter(entry =>
+    entry.source !== 'Court' && entry.category === 'expense'
+  ), entry => entry.amount);
+  const storeGrossCash = money(
+    storeCashSales + storeOnlineSales + storeUtangPayments + storeAdjustments
+  );
+  const storeCash = money(
+    storeGrossCash - storePaidPayables - storePurchasedOrders - storeExpenses
+  );
 
-  entries.forEach(entry => {
-    if (entry.source === 'Court') courtCash -= Number(entry.amount) || 0;
-    else storeCash -= Number(entry.amount) || 0;
-  });
-  payables.forEach(payable => {
-    if (!payable.paid || !inPeriod(payable.paidDate)) return;
-    if (payable.source === 'Court') courtCash -= Number(payable.amount) || 0;
-    else storeCash -= Number(payable.amount) || 0;
-  });
-  adjustments.forEach(adjustment => {
-    if (adjustment.source === 'Court') courtCash += Number(adjustment.amount) || 0;
-    else storeCash += Number(adjustment.amount) || 0;
-  });
+  const courtCashSales = money(state.courtSales
+    .filter(sale => sale.type === 'Cash' && inPeriod(sale.date))
+    .reduce((sum, sale) => sum + Math.max(0, Number(sale.total) || 0), 0));
+  const courtUtangPayments = sumAmounts(state.courtSales.flatMap(sale =>
+    sale.type === 'Utang' ? (sale.payments || []).filter(payment => inPeriod(payment.paidDate)) : []
+  ), payment => payment.amount);
+  const courtAdjustments = sumAmounts(adjustments.filter(adjustment =>
+    adjustment.source === 'Court'
+  ), adjustment => adjustment.amount);
+  const courtPaidPayables = sumAmounts(payables.filter(payable =>
+    payable.paid && inPeriod(payable.paidDate) && payable.source === 'Court'
+  ), payable => payable.amount);
+  const courtPurchasedOrders = sumAmounts(entries.filter(entry =>
+    entry.source === 'Court' && entry.category === 'restock'
+  ), entry => entry.amount);
+  const courtExpenses = sumAmounts(entries.filter(entry =>
+    entry.source === 'Court' && entry.category === 'expense'
+  ), entry => entry.amount);
+  const courtGrossCash = money(courtCashSales + courtUtangPayments + courtAdjustments);
+  const courtCash = money(
+    courtGrossCash - courtPaidPayables - courtPurchasedOrders - courtExpenses
+  );
 
   const purchasedOrders = money(entries
     .filter(entry => entry.category === 'restock')
@@ -158,13 +166,26 @@ function getCashLedgerTotals(period) {
   const expenses = money(entries
     .filter(entry => entry.category === 'expense')
     .reduce((sum, entry) => sum + (Number(entry.amount) || 0), 0));
-  storeCash = money(storeCash);
-  courtCash = money(courtCash);
   const combinedCash = money(storeCash + courtCash);
 
   return {
     storeCash,
+    storeGrossCash,
+    storeCashSales,
+    storeOnlineSales,
+    storeUtangPayments,
+    storeAdjustments,
+    storePaidPayables,
+    storePurchasedOrders,
+    storeExpenses,
     courtCash,
+    courtGrossCash,
+    courtCashSales,
+    courtUtangPayments,
+    courtAdjustments,
+    courtPaidPayables,
+    courtPurchasedOrders,
+    courtExpenses,
     combinedCash,
     storeSales,
     activePayables: activePayablesTotal,
@@ -175,6 +196,11 @@ function getCashLedgerTotals(period) {
     payables,
     adjustments
   };
+}
+
+function formatCashAdjustment(amount) {
+  const value = money(amount);
+  return value < 0 ? `−${peso(Math.abs(value))}` : `+${peso(value)}`;
 }
 
 function renderCashLedger() {
@@ -194,7 +220,23 @@ function renderCashLedger() {
 
   const totals = getCashLedgerTotals(period);
   document.getElementById('cash-ledger-store-cash').textContent = peso(totals.storeCash);
+  document.getElementById('cash-ledger-store-gross-cash').textContent = peso(totals.storeGrossCash);
+  document.getElementById('cash-ledger-store-adjustments').textContent = formatCashAdjustment(totals.storeAdjustments);
+  document.getElementById('cash-ledger-store-cash-sales').textContent = peso(totals.storeCashSales);
+  document.getElementById('cash-ledger-store-utang-payments').textContent = peso(totals.storeUtangPayments);
+  document.getElementById('cash-ledger-store-online-sales').textContent = peso(totals.storeOnlineSales);
+  document.getElementById('cash-ledger-store-actual-gross').textContent = peso(totals.storeGrossCash);
+  document.getElementById('cash-ledger-store-paid-payables').textContent = `−${peso(totals.storePaidPayables)}`;
+  document.getElementById('cash-ledger-store-purchases').textContent = `−${peso(totals.storePurchasedOrders)}`;
+  document.getElementById('cash-ledger-store-expenses').textContent = `−${peso(totals.storeExpenses)}`;
   document.getElementById('cash-ledger-court-cash').textContent = peso(totals.courtCash);
+  document.getElementById('cash-ledger-court-adjustments').textContent = formatCashAdjustment(totals.courtAdjustments);
+  document.getElementById('cash-ledger-court-cash-sales').textContent = peso(totals.courtCashSales);
+  document.getElementById('cash-ledger-court-utang-payments').textContent = peso(totals.courtUtangPayments);
+  document.getElementById('cash-ledger-court-gross-cash').textContent = peso(totals.courtGrossCash);
+  document.getElementById('cash-ledger-court-paid-payables').textContent = `−${peso(totals.courtPaidPayables)}`;
+  document.getElementById('cash-ledger-court-purchases').textContent = `−${peso(totals.courtPurchasedOrders)}`;
+  document.getElementById('cash-ledger-court-expenses').textContent = `−${peso(totals.courtExpenses)}`;
   document.getElementById('cash-ledger-combined-cash').textContent = peso(totals.combinedCash);
   document.getElementById('cash-ledger-store-sales').textContent = peso(totals.storeSales);
   document.getElementById('cash-ledger-active-payables-total').textContent = peso(totals.activePayables);
@@ -236,7 +278,15 @@ function renderCashLedgerPayables(payables) {
       <div class="cash-ledger-row-details">
         <strong class="cash-ledger-description">${esc(payable.description)}</strong>
         <span>${esc(payable.source)} · Added ${esc(fmtDate(payable.date))}</span>
-        ${payable.paidDate ? `<span class="cash-ledger-paid-date">Paid ${esc(fmtDate(payable.paidDate))}</span>` : ''}
+        ${payable.paid
+          ? `<span class="cash-ledger-paid-date">${payable.paidDate ? `Paid ${esc(fmtDate(payable.paidDate))} · ` : ''}${payable.paymentMethod ? `Payment method: ${esc(payable.paymentMethod)}` : 'Payment method not recorded'}</span>`
+          : `<label class="cash-ledger-payment-method-label">
+              <span>Pay by</span>
+              <select id="cash-payable-method-${esc(payable.id)}" class="input cash-ledger-payment-method-select" aria-label="Payment method for ${esc(payable.description)}" onchange="setCashPayablePaymentMethod('${esc(payable.id)}', this.value)">
+                <option value="Cash"${payable.paymentMethod === 'Online' ? '' : ' selected'}>Cash</option>
+                <option value="Online"${payable.paymentMethod === 'Online' ? ' selected' : ''}>Online</option>
+              </select>
+            </label>`}
       </div>
       <strong class="cash-ledger-row-amount">${peso(payable.amount)}</strong>
       <button type="button" class="mini-btn" onclick="deleteCashLedgerRecord('payable', '${esc(payable.id)}')">Delete</button>
@@ -248,6 +298,18 @@ function renderCashLedgerPayables(payables) {
   document.getElementById('cash-ledger-paid-payables').innerHTML = paid.length
     ? sortByDate(paid).map(renderRow).join('')
     : `<p class="cash-ledger-empty">${paidEmptyMessage}</p>`;
+}
+
+function setCashPayablePaymentMethod(id, paymentMethod) {
+  const payable = state.payables.find(record => record.id === id);
+  if (!payable || payable.paid || !['Cash', 'Online'].includes(paymentMethod)) {
+    showToast('Choose Cash or Online for an active payable.');
+    renderCashLedger();
+    return;
+  }
+  if (payable.paymentMethod === paymentMethod) return;
+  payable.paymentMethod = paymentMethod;
+  saveState();
 }
 
 function renderCashLedgerEntries(entries) {
@@ -323,6 +385,15 @@ async function toggleCashPayable(id, isPaid) {
     renderCashLedger();
     return;
   }
+  const paymentMethodField = isPaid
+    ? document.getElementById(`cash-payable-method-${id}`)
+    : null;
+  if (isPaid && (!paymentMethodField || !['Cash', 'Online'].includes(paymentMethodField.value))) {
+    showToast('Choose Cash or Online as the payment method.');
+    renderCashLedger();
+    return;
+  }
+  const paymentMethod = isPaid ? paymentMethodField.value : '';
   if (payable.paid !== isPaid) {
     const statusLabel = isPaid ? 'paid' : 'unpaid';
     const authorized = await requireActionPassword({
@@ -343,6 +414,7 @@ async function toggleCashPayable(id, isPaid) {
   }
   currentPayable.paid = isPaid;
   currentPayable.paidDate = isPaid ? TODAY : '';
+  currentPayable.paymentMethod = paymentMethod;
   saveState();
   renderCashLedger();
   showToast(isPaid ? `Marked paid on ${fmtDate(TODAY)}.` : 'Payable marked unpaid.');
