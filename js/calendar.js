@@ -298,10 +298,14 @@
       dayPays.forEach(p => {
         const txn = state.txns.find(t => t.id === p.txnId);
         const statusAsOfDate = txn ? getUtangInfoAsOf(txn, selectedDate) : null;
-        const paymentLabel = txn && txn.date !== selectedDate
-          ? 'PREVIOUS UTANG PAID'
-          : statusAsOfDate && statusAsOfDate.settled
-            ? 'SETTLED'
+        const settlementPayment = txn && statusAsOfDate && statusAsOfDate.settled
+          ? getUtangSettlementPayment(txn, selectedDate)
+          : null;
+        const isSettlementPayment = settlementPayment === p;
+        const paymentLabel = isSettlementPayment
+          ? `SETTLED${p.paymentMethod ? ` ${p.paymentMethod.toUpperCase()}` : ''}`
+          : txn && txn.date !== selectedDate
+            ? 'PREVIOUS UTANG PAID'
             : 'UTANG PAYMENT';
         const paymentDetail = txn
           ? `For ${fmtShort(txn.date)} utang · ${statusAsOfDate.settled ? `Paid on ${fmtDate(selectedDate)}` : `Remaining ${peso(statusAsOfDate.remaining)}`}`
@@ -313,6 +317,7 @@
               <span class="tag ${statusAsOfDate && statusAsOfDate.settled ? 'tag-paid' : 'tag-dep'}">${paymentLabel}</span>
               <strong style="margin-left:0.35rem;">${esc(p.client)}</strong>
               <div style="color:var(--text-muted); margin-top:0.2rem;">${paymentDetail}</div>
+              <div style="color:var(--text-muted); margin-top:0.15rem;">Payment method: ${esc(p.paymentMethod || 'Not recorded')}</div>
               <div class="activity-time">${activityTimeLabel(p)}</div>
             </div>
             <div style="text-align:right; font-weight:800; color:var(--emerald);">+${peso(p.amount)}</div>

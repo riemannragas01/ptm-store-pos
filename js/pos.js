@@ -31,17 +31,22 @@ function getUtangInfo(txn) {
       };
     }
 
-    function getUtangSettledDate(txn) {
+    function getUtangSettlementPayment(txn, asOfDate) {
       const payments = state.payments
-        .filter(p => p.txnId === txn.id && p.paidDate)
+        .filter(p => p.txnId === txn.id && p.paidDate && (!asOfDate || p.paidDate <= asOfDate))
         .slice()
         .sort((a, b) => a.paidDate.localeCompare(b.paidDate));
       let paid = 0;
       for (const payment of payments) {
         paid = money(paid + (Number(payment.amount) || 0));
-        if (money(txn.total - paid) <= 0.009) return payment.paidDate;
+        if (money(txn.total - paid) <= 0.009) return payment;
       }
-      return '';
+      return null;
+    }
+
+    function getUtangSettledDate(txn) {
+      const payment = getUtangSettlementPayment(txn);
+      return payment ? payment.paidDate : '';
     }
 
     function setView(view) {
@@ -368,6 +373,7 @@ function getUtangInfo(txn) {
       document.getElementById('pay-amount').max = info.remaining.toFixed(2);
       document.getElementById('pay-amount').value = info.remaining.toFixed(2);
       document.getElementById('pay-date').value = TODAY;
+      document.getElementById('pay-method').value = 'Cash';
       document.getElementById('pay-modal').classList.remove('hidden');
     }
 
@@ -389,14 +395,19 @@ function getUtangInfo(txn) {
       const info = getUtangInfo(txn);
       const amt = money(parseFloat(document.getElementById('pay-amount').value));
       const paidDate = document.getElementById('pay-date').value || TODAY;
+      const paymentMethod = document.getElementById('pay-method').value;
 
+      if (!['Cash', 'Online'].includes(paymentMethod)) {
+        showToast('Choose Cash or Online as the payment method.');
+        return;
+      }
       if (isNaN(amt) || amt <= 0 || amt > info.remaining + 0.009) {
         showToast('Enter a valid payment within remaining balance');
         return;
       }
       const authorized = await requireActionPassword({
         title: 'Save this payment?',
-        message: `Record ${peso(amt)} for ${txn.client} on ${fmtShort(paidDate)}.`,
+        message: `Record ${peso(amt)} for ${txn.client} via ${paymentMethod} on ${fmtShort(paidDate)}.`,
         confirmLabel: 'Save payment'
       });
       if (!authorized) return;
@@ -408,6 +419,7 @@ function getUtangInfo(txn) {
         origDate: txn.date,
         paidDate,
         amount: amt,
+        paymentMethod,
         createdAt: new Date().toISOString()
       });
 
@@ -489,6 +501,7 @@ function getUtangInfo(txn) {
         selectedTransactions.reduce((sum, txn) => sum + getUtangInfo(txn).remaining, 0)
       );
       document.getElementById('bulk-pay-date').value = todayISO();
+      document.getElementById('bulk-pay-method').value = 'Cash';
       document.getElementById('bulk-pay-modal').classList.remove('hidden');
     }
 
@@ -500,13 +513,18 @@ function getUtangInfo(txn) {
       e.preventDefault();
       const selectedTransactions = getSelectedUtangTransactions();
       const paidDate = document.getElementById('bulk-pay-date').value;
+      const paymentMethod = document.getElementById('bulk-pay-method').value;
+      if (!['Cash', 'Online'].includes(paymentMethod)) {
+        showToast('Choose Cash or Online as the payment method.');
+        return;
+      }
       if (selectedTransactions.length === 0 || !isDateKey(paidDate)) {
         showToast('Select outstanding borrowers and a valid payment date');
         return;
       }
       const authorized = await requireActionPassword({
         title: 'Pay all selected borrowers?',
-        message: `This will record a total payment of ${peso(money(selectedTransactions.reduce((sum, txn) => sum + getUtangInfo(txn).remaining, 0)))}.`,
+        message: `This will record a total payment of ${peso(money(selectedTransactions.reduce((sum, txn) => sum + getUtangInfo(txn).remaining, 0)))} via ${paymentMethod}.`,
         confirmLabel: 'Pay all selected'
       });
       if (!authorized) return;
@@ -523,6 +541,7 @@ function getUtangInfo(txn) {
           origDate: txn.date,
           paidDate,
           amount: remaining,
+          paymentMethod,
           createdAt
         });
       });
@@ -571,15 +590,30 @@ function renderLedger() {
             const itemsStr = groupItemsByName(txn.items)
               .map(item => `${item.name} (${item.qty}x ${peso(item.price)})`)
               .join(', ');
+            const paymentHistory = state.payments
+              .filter(payment => payment.txnId === txn.id)
+              .slice()
+              .sort((a, b) => (a.paidDate || '').localeCompare(b.paidDate || ''))
+              .map(payment => `
+                <div class="ledger-utang-payment">
+                  <span>Paid ${esc(fmtDate(payment.paidDate))} · ${esc(payment.paymentMethod || 'Payment method not recorded')}</span>
+                  <strong>${peso(payment.amount)}</strong>
+                </div>
+              `).join('');
+            const settlementPayment = info.settled ? getUtangSettlementPayment(txn) : null;
+            const paidStatus = settlementPayment && settlementPayment.paymentMethod
+              ? `Settled ${settlementPayment.paymentMethod.toLowerCase()} · ${peso(txn.total)}`
+              : `Paid in full · ${peso(txn.total)}`;
             return `
               <div class="ledger-utang-record ${info.settled ? 'is-paid' : 'is-unpaid'}">
                 <div class="ledger-utang-info">
                   <span class="ledger-utang-date">Date: ${fmtDate(txn.date)}</span>
                   <div class="ledger-utang-items">${esc(itemsStr)}</div>
                   <div class="activity-time">${activityTimeLabel(txn)}</div>
+                  ${paymentHistory ? `<div class="ledger-utang-payment-history">${paymentHistory}</div>` : ''}
                 </div>
                 <div class="ledger-utang-record-actions">
-                  <strong class="ledger-record-balance ${info.settled ? 'is-paid' : 'is-unpaid'}">${info.settled ? `Paid in full · ${peso(txn.total)}` : `Still owed · ${peso(info.remaining)}`}</strong>
+                  <strong class="ledger-record-balance ${info.settled ? 'is-paid' : 'is-unpaid'}">${info.settled ? paidStatus : `Still owed · ${peso(info.remaining)}`}</strong>
                   ${!info.settled ? `<button type="button" onclick="openPayModal('${txn.id}')" class="btn btn-emerald">Record Payment</button>` : ''}
                 </div>
               </div>

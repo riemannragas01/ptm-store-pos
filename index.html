@@ -119,6 +119,13 @@
           <label for="pay-date">Payment Date</label>
           <input type="date" id="pay-date" required class="input" />
         </div>
+        <div style="margin-bottom:0.75rem;">
+          <label for="pay-method">Payment Method</label>
+          <select id="pay-method" class="input">
+            <option value="Cash">Cash</option>
+            <option value="Online">Online</option>
+          </select>
+        </div>
         <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
           <button type="button" onclick="closePayModal()" class="btn btn-soft">Cancel</button>
           <button type="submit" class="btn btn-emerald">Save Payment</button>
@@ -142,6 +149,13 @@
         <div style="margin-bottom:0.75rem;">
           <label for="bulk-pay-date">Payment Date</label>
           <input type="date" id="bulk-pay-date" required class="input" />
+        </div>
+        <div style="margin-bottom:0.75rem;">
+          <label for="bulk-pay-method">Payment Method</label>
+          <select id="bulk-pay-method" class="input">
+            <option value="Cash">Cash</option>
+            <option value="Online">Online</option>
+          </select>
         </div>
         <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
           <button type="button" onclick="closeBulkPayModal()" class="btn btn-soft">Cancel</button>

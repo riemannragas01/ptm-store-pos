@@ -278,15 +278,7 @@ function renderCashLedgerPayables(payables) {
       <div class="cash-ledger-row-details">
         <strong class="cash-ledger-description">${esc(payable.description)}</strong>
         <span>${esc(payable.source)} · Added ${esc(fmtDate(payable.date))}</span>
-        ${payable.paid
-          ? `<span class="cash-ledger-paid-date">${payable.paidDate ? `Paid ${esc(fmtDate(payable.paidDate))} · ` : ''}${payable.paymentMethod ? `Payment method: ${esc(payable.paymentMethod)}` : 'Payment method not recorded'}</span>`
-          : `<label class="cash-ledger-payment-method-label">
-              <span>Pay by</span>
-              <select id="cash-payable-method-${esc(payable.id)}" class="input cash-ledger-payment-method-select" aria-label="Payment method for ${esc(payable.description)}" onchange="setCashPayablePaymentMethod('${esc(payable.id)}', this.value)">
-                <option value="Cash"${payable.paymentMethod === 'Online' ? '' : ' selected'}>Cash</option>
-                <option value="Online"${payable.paymentMethod === 'Online' ? ' selected' : ''}>Online</option>
-              </select>
-            </label>`}
+        ${payable.paidDate ? `<span class="cash-ledger-paid-date">Paid ${esc(fmtDate(payable.paidDate))}</span>` : ''}
       </div>
       <strong class="cash-ledger-row-amount">${peso(payable.amount)}</strong>
       <button type="button" class="mini-btn" onclick="deleteCashLedgerRecord('payable', '${esc(payable.id)}')">Delete</button>
@@ -298,18 +290,6 @@ function renderCashLedgerPayables(payables) {
   document.getElementById('cash-ledger-paid-payables').innerHTML = paid.length
     ? sortByDate(paid).map(renderRow).join('')
     : `<p class="cash-ledger-empty">${paidEmptyMessage}</p>`;
-}
-
-function setCashPayablePaymentMethod(id, paymentMethod) {
-  const payable = state.payables.find(record => record.id === id);
-  if (!payable || payable.paid || !['Cash', 'Online'].includes(paymentMethod)) {
-    showToast('Choose Cash or Online for an active payable.');
-    renderCashLedger();
-    return;
-  }
-  if (payable.paymentMethod === paymentMethod) return;
-  payable.paymentMethod = paymentMethod;
-  saveState();
 }
 
 function renderCashLedgerEntries(entries) {
@@ -385,15 +365,6 @@ async function toggleCashPayable(id, isPaid) {
     renderCashLedger();
     return;
   }
-  const paymentMethodField = isPaid
-    ? document.getElementById(`cash-payable-method-${id}`)
-    : null;
-  if (isPaid && (!paymentMethodField || !['Cash', 'Online'].includes(paymentMethodField.value))) {
-    showToast('Choose Cash or Online as the payment method.');
-    renderCashLedger();
-    return;
-  }
-  const paymentMethod = isPaid ? paymentMethodField.value : '';
   if (payable.paid !== isPaid) {
     const statusLabel = isPaid ? 'paid' : 'unpaid';
     const authorized = await requireActionPassword({
@@ -414,7 +385,6 @@ async function toggleCashPayable(id, isPaid) {
   }
   currentPayable.paid = isPaid;
   currentPayable.paidDate = isPaid ? TODAY : '';
-  currentPayable.paymentMethod = paymentMethod;
   saveState();
   renderCashLedger();
   showToast(isPaid ? `Marked paid on ${fmtDate(TODAY)}.` : 'Payable marked unpaid.');
